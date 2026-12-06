@@ -1,0 +1,130 @@
+@page
+@model Findit.Pages.Claims.MyReportsModel
+@{
+    ViewData["Title"] = "My Reports & Claims";
+    string idHeader = Model.Tab == "claims" ? "Claim ID" : "Report ID";
+    string dateHeader = Model.Tab == "found" ? "Date Found" : (Model.Tab == "claims" ? "Claim Date" : "Date Lost");
+    string prefix = Model.Tab == "found" ? "FR-" : (Model.Tab == "claims" ? "CL-" : "LR-");
+}
+
+<h3 class="fw-semibold mb-3">My reports &amp; claims</h3>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success py-2">@TempData["SuccessMessage"]</div>
+}
+
+<!-- el tabs w el search bar -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group">
+        <a asp-page="/Claims/MyReports" asp-route-tab="lost" class="tab-btn @(Model.Tab == "lost" ? "active" : "")">Lost Reports</a>
+        <a asp-page="/Claims/MyReports" asp-route-tab="found" class="tab-btn @(Model.Tab == "found" ? "active" : "")">Found Reports</a>
+        <a asp-page="/Claims/MyReports" asp-route-tab="claims" class="tab-btn @(Model.Tab == "claims" ? "active" : "")">My Claims</a>
+    </div>
+
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="Tab" value="@Model.Tab" />
+        <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search" style="width:200px;" />
+        <select name="StatusFilter" class="form-select form-select-sm" style="width:150px;" onchange="this.form.submit()">
+            <option value="">Status</option>
+            @foreach (var st in Model.StatusOptions)
+            {
+                <option value="@st" selected="@(Model.StatusFilter == st)">@st</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-outline-secondary">Filter</button>
+    </form>
+</div>
+
+<!-- gadwal el reports aw el claims -->
+<div class="border rounded bg-white">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>@idHeader</th>
+                <th>Item</th>
+                <th>Category</th>
+                <th>Location</th>
+                <th>@dateHeader</th>
+                <th>Status</th>
+                <th style="width:210px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No records found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var row in Model.Rows)
+                {
+                    <tr>
+                        <td>@prefix@row.Id</td>
+                        <td>@row.ItemName</td>
+                        <td>@row.Category</td>
+                        <td>@row.Location</td>
+                        <td>@row.DateText</td>
+                        <td><span class="status-pill status-@row.Status">@row.Status</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                @if (Model.Tab == "lost")
+                                {
+                                    <a asp-page="/Claims/PotentialMatches" asp-route-lostId="@row.Id" class="btn btn-sm btn-secondary">View</a>
+                                }
+                                else
+                                {
+                                    <a asp-page="/Claims/SubmitClaim" asp-route-foundId="@row.FoundRefId" class="btn btn-sm btn-secondary">View</a>
+                                }
+
+                                @if (row.CanModify)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            data-bs-toggle="modal" data-bs-target="#editModal-@row.Id">Edit</button>
+
+                                    <form method="post" asp-page-handler="Cancel" class="d-inline">
+                                        <input type="hidden" name="tab" value="@Model.Tab" />
+                                        <input type="hidden" name="id" value="@row.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                onclick="return confirm('Cancel this record?');">Cancel</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Edit</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" disabled>Cancel</button>
+                                }
+                            </div>
+
+                            <!-- modal ta3deel el description -->
+                            <div class="modal fade" id="editModal-@row.Id" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <form method="post" asp-page-handler="Edit" class="modal-content">
+                                        <div class="modal-header py-2">
+                                            <h6 class="modal-title">Edit @prefix@row.Id - @row.ItemName</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="tab" value="@Model.Tab" />
+                                            <input type="hidden" name="id" value="@row.Id" />
+                                            <label class="field-label d-block">Details / Description</label>
+                                            <textarea name="newText" rows="4" class="form-control">@row.Details</textarea>
+                                        </div>
+                                        <div class="modal-footer py-2">
+                                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-sm btn-secondary">Save</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
+
+<p class="text-muted mt-2" style="font-size:12px;">Edit and Cancel are available until a report is resolved or returned.</p>
