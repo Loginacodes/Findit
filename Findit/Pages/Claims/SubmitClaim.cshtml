@@ -1,0 +1,69 @@
+@page
+@model Findit.Pages.Claims.SubmitClaimModel
+@{
+    ViewData["Title"] = "Submit Ownership Claim";
+}
+
+<div class="mb-2">
+    <a asp-page="/Claims/MyReports" class="text-muted text-decoration-underline" style="font-size:13px;">&lt; Back to item</a>
+</div>
+
+<h3 class="fw-semibold mb-3">Submit an ownership claim</h3>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger py-2">@Model.ErrorMessage</div>
+}
+
+@if (!Model.ItemExists)
+{
+    <div class="simple-card">
+        <p class="mb-0 text-muted">The requested found item could not be found.</p>
+    </div>
+}
+else
+{
+    <!-- kart bayanat el item -->
+    <div class="simple-card mb-3 d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+            <div class="item-thumb">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" alt="Item" style="width:100%;height:100%;object-fit:cover;border-radius:5px;" />
+                }
+                else
+                {
+                    <span>Photo</span>
+                }
+            </div>
+            <div>
+                <div class="fw-semibold" style="font-size:15px;">@Model.ItemName</div>
+                <div class="text-muted" style="font-size:13px;">@Model.CategoryName &bull; @Model.LocationText</div>
+                <div class="text-muted" style="font-size:12px;">Found on @Model.DateFound &bull; Report #@Model.FoundId</div>
+            </div>
+        </div>
+        <span class="status-pill status-@Model.ReportStatus">@Model.ReportStatus</span>
+    </div>
+
+    <!-- form taqdeem el claim -->
+    <form method="post" class="simple-card">
+        <input type="hidden" asp-for="FoundId" />
+
+        <div class="mb-3">
+            <label asp-for="ClaimDetails" class="field-label d-block">Claim Details</label>
+            <textarea asp-for="ClaimDetails" rows="6" class="form-control"
+                      placeholder="Describe marks, contents, serial number, lock screen, or any detail only the owner knows..."></textarea>
+        </div>
+
+        <div class="text-muted mb-4" style="font-size:12px; line-height:1.6;">
+            Describe identifying details that are not visible in the photos (marks, contents, serial number, lock screen, etc.).<br />
+            A staff member will review your claim. You can follow its status in My Reports.<br />
+            The claim date is recorded automatically when you submit.
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <a asp-page="/Claims/MyReports" class="btn btn-outline-secondary px-4">Cancel</a>
+            <button type="submit" class="btn btn-secondary px-4">Submit Claim</button>
+        </div>
+    </form>
+}
