@@ -1,0 +1,24 @@
+@* Styles for the Admin pages only (Student E).
+   The main look (top bar, colors) comes from Student B's _Layout.cshtml and site.css.
+   Each Admin page includes this with: <partial name="_AdminStyles" /> *@
+<style>
+    .adm-title { font-size: 1.8rem; font-weight: 600; margin: 1rem 0; }
+    .adm-card { border: 1px solid #ddd; border-radius: 10px; padding: 1rem; background: #fff; }
+    .adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+    .adm-row { display: flex; align-items: center; gap: 1rem; border: 1px solid #ddd; border-radius: 8px; padding: .75rem; margin-bottom: .75rem; }
+    .adm-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; background: #eee; flex-shrink: 0; }
+    .adm-badge { display: inline-block; padding: 2px 10px; border: 1px solid #bbb; border-radius: 6px; background: #f1f1f1; font-size: .8rem; }
+    .adm-tabs a { padding: .4rem 1rem; border: 1px solid #ccc; text-decoration: none; color: #333; }
+    .adm-tabs a.active { background: #ddd; font-weight: 600; }
+    .adm-banner { background: #f3f3f3; border-radius: 10px; padding: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+    .adm-stat { flex: 1; min-width: 160px; }
+    .adm-stat .num { font-size: 2rem; font-weight: 700; }
+    .adm-error { color: #333; font-weight: 600; }
+    main a:not(.btn) { color: #333; }
+    .adm-bars { display: flex; align-items: flex-end; gap: 12px; height: 220px; border-left: 1px solid #999; border-bottom: 1px solid #999; padding: 0 8px; }
+    .adm-bar-group { display: flex; align-items: flex-end; gap: 2px; height: 100%; }
+    .adm-bar { width: 16px; background: #9a9a9a; }
+    .adm-bar.found { background: #d3d3d3; border: 1px solid #999; }
+    .adm-bar-labels { display: flex; gap: 12px; padding: 4px 8px; font-size: .75rem; }
+    .adm-bar-labels span { width: 34px; text-align: center; }
+</style>

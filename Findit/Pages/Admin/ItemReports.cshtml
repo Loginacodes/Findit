@@ -1,0 +1,58 @@
+@page
+@model Findit.Pages.Admin.ItemReportsModel
+@{
+    ViewData["Title"] = "Item Reports";
+}
+<partial name="_AdminStyles" />
+
+<h1 class="adm-title">Item reports</h1>
+
+<form method="get" class="d-flex gap-2 mb-3">
+    <input type="text" name="search" value="@Model.search" placeholder="Search item, category or location" class="form-control" style="max-width:320px" />
+    <select name="type" class="form-select" style="max-width:160px">
+        <option value="" selected="@(Model.type == "")">Lost / Found</option>
+        <option value="Lost" selected="@(Model.type == "Lost")">Lost</option>
+        <option value="Found" selected="@(Model.type == "Found")">Found</option>
+    </select>
+    <input type="submit" value="Search" class="btn btn-secondary" />
+</form>
+
+@if (Model.err_msg != "")
+{
+    <p class="adm-error">@Model.err_msg</p>
+}
+
+<p class="text-muted">@Model.reports.Rows.Count report(s)</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Report ID</th>
+            <th scope="col">Item</th>
+            <th scope="col">Type</th>
+            <th scope="col">Category</th>
+            <th scope="col">Location</th>
+            <th scope="col">Date</th>
+            <th scope="col">Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @for (int i = 0; i < Model.reports.Rows.Count; i++)
+        {
+            var row = Model.reports.Rows[i];
+            <tr>
+                <td>
+                    <a asp-page="/Admin/ReviewReport" asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">
+                        @(row["type"].ToString() == "Lost" ? "L-" : "F-")@row["report_id"]
+                    </a>
+                </td>
+                <td>@row["item_name"]</td>
+                <td>@row["type"]</td>
+                <td>@row["category"]</td>
+                <td>@row["location"]</td>
+                <td>@AdminData.ShowDate(row["report_date"])</td>
+                <td><span class="adm-badge @row["report_status"]">@row["report_status"]</span></td>
+            </tr>
+        }
+    </tbody>
+</table>

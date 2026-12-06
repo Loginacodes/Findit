@@ -1,0 +1,58 @@
+@page
+@model Findit.Pages.Admin.AdminHomeModel
+@{
+    ViewData["Title"] = "Admin Home";
+}
+<partial name="_AdminStyles" />
+
+<div class="adm-banner">
+    <div class="adm-stat">
+        <div>Waiting for review</div>
+        <div class="num">@Model.pendingCount</div>
+        <a class="btn btn-sm btn-secondary" href="/Admin/ReportReviewQueue">Open review queue</a>
+    </div>
+    <div class="adm-stat">
+        <div>Lost reports</div>
+        <div class="num">@Model.lostCount</div>
+    </div>
+    <div class="adm-stat">
+        <div>Found reports</div>
+        <div class="num">@Model.foundCount</div>
+        <a class="btn btn-sm btn-outline-secondary" href="/Admin/Workspace">Administration workspace</a>
+    </div>
+</div>
+
+<h4 class="mt-4 mb-3">Latest Activity</h4>
+
+@if (Model.err_msg != "")
+{
+    <p class="adm-error">@Model.err_msg</p>
+}
+
+@if (Model.latest.Rows.Count == 0)
+{
+    <p>No reports yet.</p>
+}
+
+@for (int i = 0; i < Model.latest.Rows.Count; i++)
+{
+    var row = Model.latest.Rows[i];
+    <div class="adm-row">
+        @if (row["image_url"] != DBNull.Value)
+        {
+            <img class="adm-thumb" src="@row["image_url"]" alt="item" />
+        }
+        else
+        {
+            <div class="adm-thumb"></div>
+        }
+        <div class="flex-grow-1">
+            <strong>@row["item_name"]</strong>
+            <div>@row["type"] report #@row["report_id"] · @row["category"] · @row["location"]</div>
+            <small>@AdminData.ShowDate(row["report_date"]) · reported by @row["reported_by"]</small>
+        </div>
+        <span class="adm-badge @row["report_status"]">@row["report_status"]</span>
+        <a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport"
+           asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">View</a>
+    </div>
+}

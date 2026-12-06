@@ -1,0 +1,100 @@
+@page
+@model Findit.Pages.Admin.StatisticsModel
+@{
+    ViewData["Title"] = "Statistics";
+}
+<partial name="_AdminStyles" />
+
+<div class="d-flex justify-content-between align-items-center">
+    <h1 class="adm-title">Statistics</h1>
+    <form method="get">
+        <select name="period" class="form-select" onchange="this.form.submit()">
+            <option value="semester" selected="@(Model.period == "semester")">This semester</option>
+            <option value="year" selected="@(Model.period == "year")">This year</option>
+            <option value="all" selected="@(Model.period == "all")">All time</option>
+        </select>
+    </form>
+</div>
+
+@if (Model.err_msg != "")
+{
+    <p class="adm-error">@Model.err_msg</p>
+}
+
+<div class="adm-grid mb-3">
+    <div class="adm-card"><div>Lost reports</div><div class="fs-2 fw-bold">@Model.lostTotal</div></div>
+    <div class="adm-card"><div>Found reports</div><div class="fs-2 fw-bold">@Model.foundTotal</div></div>
+    <div class="adm-card"><div>Successful returns</div><div class="fs-2 fw-bold">@Model.returnsTotal</div></div>
+    <div class="adm-card"><div>Unresolved cases</div><div class="fs-2 fw-bold">@Model.unresolvedTotal</div></div>
+</div>
+
+<div class="row g-3">
+    <!-- Reports per month: simple bars made with CSS height -->
+    <div class="col-md-7">
+        <div class="adm-card">
+            <div class="d-flex justify-content-between">
+                <h6>Reports per month</h6>
+                <small>
+                    <span class="adm-bar d-inline-block" style="height:10px"></span> Lost
+                    <span class="adm-bar found d-inline-block ms-2" style="height:10px"></span> Found
+                </small>
+            </div>
+
+            @if (Model.perMonth.Rows.Count == 0)
+            {
+                <p>No reports in this period.</p>
+            }
+            else
+            {
+                <div class="adm-bars">
+                    @for (int i = 0; i < Model.perMonth.Rows.Count; i++)
+                    {
+                        var row = Model.perMonth.Rows[i];
+                        int lost = Convert.ToInt32(row["lost"]);
+                        int found = Convert.ToInt32(row["found"]);
+                        <div class="adm-bar-group" title="Lost: @lost, Found: @found">
+                            <div class="adm-bar" style="height:@(lost * 100 / Model.maxMonth)%"></div>
+                            <div class="adm-bar found" style="height:@(found * 100 / Model.maxMonth)%"></div>
+                        </div>
+                    }
+                </div>
+                <div class="adm-bar-labels">
+                    @for (int i = 0; i < Model.perMonth.Rows.Count; i++)
+                    {
+                        var row = Model.perMonth.Rows[i];
+                        DateTime month = new DateTime(Convert.ToInt32(row["y"]), Convert.ToInt32(row["m"]), 1);
+                        <span>@month.ToString("MMM")</span>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- By category -->
+    <div class="col-md-5">
+        <div class="adm-card">
+            <h6>By category</h6>
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th scope="col">Category</th>
+                        <th scope="col">Lost</th>
+                        <th scope="col">Found</th>
+                        <th scope="col">Returned</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.byCategory.Rows.Count; i++)
+                    {
+                        <tr>
+                            @for (int j = 0; j < Model.byCategory.Columns.Count; j++)
+                            {
+                                <td>@Model.byCategory.Rows[i][j]</td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

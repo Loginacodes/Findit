@@ -1,0 +1,72 @@
+@page
+@model Findit.Pages.Admin.ReportReviewQueueModel
+@{
+    ViewData["Title"] = "Report Review";
+}
+<partial name="_AdminStyles" />
+
+<h1 class="adm-title">Report review</h1>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="adm-tabs">
+        <a class="@(Model.tab == "pending" ? "active" : "")" asp-page="/Admin/ReportReviewQueue" asp-route-tab="pending">Pending</a>
+        <a class="@(Model.tab == "flagged" ? "active" : "")" asp-page="/Admin/ReportReviewQueue" asp-route-tab="flagged">Flagged</a>
+        <a class="@(Model.tab == "reviewed" ? "active" : "")" asp-page="/Admin/ReportReviewQueue" asp-route-tab="reviewed">Reviewed</a>
+    </div>
+
+    <form method="get" class="d-flex gap-2">
+        <input type="hidden" name="tab" value="@Model.tab" />
+        <select name="type" class="form-select" onchange="this.form.submit()">
+            <option value="" selected="@(Model.type == "")">Lost / Found</option>
+            <option value="Lost" selected="@(Model.type == "Lost")">Lost</option>
+            <option value="Found" selected="@(Model.type == "Found")">Found</option>
+        </select>
+        <select name="sort" class="form-select" onchange="this.form.submit()">
+            <option value="newest" selected="@(Model.sort == "newest")">Date: newest</option>
+            <option value="oldest" selected="@(Model.sort == "oldest")">Date: oldest</option>
+        </select>
+    </form>
+</div>
+
+@if (Model.err_msg != "")
+{
+    <p class="adm-error">@Model.err_msg</p>
+}
+
+<table class="table">
+    <thead>
+        <tr>
+            <th scope="col">Report ID</th>
+            <th scope="col">Type</th>
+            <th scope="col">Item</th>
+            <th scope="col">Reported By</th>
+            <th scope="col">Date</th>
+            <th scope="col">Status</th>
+            <th scope="col"></th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model.reports.Rows.Count == 0)
+        {
+            <tr><td colspan="7">No reports in this tab.</td></tr>
+        }
+        @for (int i = 0; i < Model.reports.Rows.Count; i++)
+        {
+            var row = Model.reports.Rows[i];
+            // In the flagged tab show "flagged", otherwise the report status
+            string status = Model.tab == "flagged" ? "flagged" : row["report_status"].ToString()!;
+            <tr>
+                <td>@(row["type"].ToString() == "Lost" ? "L-" : "F-")@row["report_id"]</td>
+                <td>@row["type"]</td>
+                <td>@row["item_name"]</td>
+                <td>@row["reported_by"]</td>
+                <td>@AdminData.ShowDate(row["report_date"])</td>
+                <td><span class="adm-badge @status">@status</span></td>
+                <td>
+                    <a class="btn btn-sm btn-secondary" asp-page="/Admin/ReviewReport"
+                       asp-route-type="@row["type"]" asp-route-id="@row["report_id"]">Review</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

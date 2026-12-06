@@ -1,0 +1,20 @@
+@page
+@model Findit.Pages.Admin.WorkspaceModel
+@{
+    ViewData["Title"] = "Administration Workspace";
+}
+<partial name="_AdminStyles" />
+
+<h1 class="adm-title">Administration Workspace</h1>
+
+<div class="adm-grid">
+    @for (int i = 0; i < Model.links.Count; i++)
+    {
+        <div class="adm-card">
+            <h5>@Model.links[i].Title</h5>
+            <p class="text-muted">@Model.links[i].Text</p>
+            @* plain href (not asp-page) so links to teammates' pages still work before their pages are merged *@
+            <a class="btn btn-sm btn-secondary" href="@Model.links[i].Url">Open</a>
+        </div>
+    }
+</div>

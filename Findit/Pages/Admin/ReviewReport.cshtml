@@ -1,0 +1,118 @@
+@page
+@model Findit.Pages.Admin.ReviewReportModel
+@{
+    ViewData["Title"] = "Review Report";
+}
+<partial name="_AdminStyles" />
+
+<a href="/Admin/ReportReviewQueue">&lt; Back to Report Review</a>
+
+@if (Model.report.Rows.Count == 0)
+{
+    <h1 class="adm-title">Review report</h1>
+    <p class="adm-error">@Model.err_msg</p>
+}
+else
+{
+    var r = Model.report.Rows[0];
+
+    <h1 class="adm-title">
+        Review report
+        <span class="adm-badge">@Model.type</span>
+        <span class="adm-badge @r["report_status"]">@r["report_status"]</span>
+    </h1>
+
+    <div class="row g-3">
+        <!-- Left: report details -->
+        <div class="col-md-7">
+            <div class="adm-card">
+                <div class="row">
+                    <div class="col-sm-6">
+                        @if (Model.images.Rows.Count > 0)
+                        {
+                            <img src="@Model.images.Rows[0]["image_url"]" alt="item" style="width:100%; border-radius:8px" />
+                            <div class="d-flex gap-2 mt-2">
+                                @for (int i = 1; i < Model.images.Rows.Count; i++)
+                                {
+                                    <img class="adm-thumb" src="@Model.images.Rows[i]["image_url"]" alt="item" />
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="adm-thumb" style="width:100%; height:180px"></div>
+                        }
+                    </div>
+                    <div class="col-sm-6">
+                        <small class="text-muted">ITEM NAME</small>
+                        <p>@r["item_name"]</p>
+                        <small class="text-muted">CATEGORY</small>
+                        <p>@r["category"]</p>
+                        <small class="text-muted">COLOR</small>
+                        <p>@r["color"]</p>
+                        <small class="text-muted">LOCATION</small>
+                        <p>@r["location"]</p>
+                        <small class="text-muted">DATE</small>
+                        <p>@AdminData.ShowDate(r["report_date"])</p>
+                        <small class="text-muted">REPORTED BY</small>
+                        <p>@r["reported_by"]</p>
+                    </div>
+                </div>
+                <small class="text-muted">DESCRIPTION</small>
+                <p>@r["description"]</p>
+            </div>
+        </div>
+
+        <!-- Right: decision form -->
+        <div class="col-md-5">
+            <form method="post" class="adm-card">
+                <h5>Decision</h5>
+                <div class="d-flex gap-3 mb-2">
+                    <label><input type="radio" asp-for="decision" value="approved" /> Approve</label>
+                    <label><input type="radio" asp-for="decision" value="rejected" /> Reject</label>
+                    <label><input type="radio" asp-for="decision" value="flagged" /> Flag</label>
+                </div>
+
+                <small class="text-muted">NOTES</small>
+                <textarea asp-for="notes" class="form-control" rows="6" maxlength="500"></textarea>
+
+                <p class="text-muted mt-2"><small>Approving validates the report. It does not mark the item as stored.</small></p>
+
+                <input type="submit" value="Submit Decision" class="btn btn-secondary w-100 mb-2" />
+                <a class="btn btn-outline-secondary w-100" asp-page="/Admin/ItemReports" asp-route-search="@r["item_name"]">View potential duplicates</a>
+
+                <span class="adm-error">@Model.err_msg</span>
+            </form>
+        </div>
+    </div>
+
+    <h5 class="mt-4">Review history</h5>
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Review ID</th>
+                <th scope="col">Admin</th>
+                <th scope="col">Decision</th>
+                <th scope="col">Review Date</th>
+                <th scope="col">Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.history.Rows.Count == 0)
+            {
+                <tr><td colspan="5">No reviews yet.</td></tr>
+            }
+            @for (int i = 0; i < Model.history.Rows.Count; i++)
+            {
+                var h = Model.history.Rows[i];
+                <tr>
+                    <td>@h["review_id"]</td>
+                    <td>@h["admin_name"]</td>
+                    <td><span class="adm-badge @h["decision"]">@h["decision"]</span></td>
+                    <td>@(((DateTime)h["review_date"]).ToString("yyyy-MM-dd HH:mm"))</td>
+                    <td>@h["notes"]</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
