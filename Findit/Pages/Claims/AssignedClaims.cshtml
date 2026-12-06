@@ -1,0 +1,73 @@
+@page
+@model Findit.Pages.Claims.AssignedClaimsModel
+@{
+    ViewData["Title"] = "Assigned Claims";
+}
+
+<h3 class="fw-semibold mb-3">Assigned claims</h3>
+
+<!-- filter bar -->
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm"
+               placeholder="Search by claim ID, item or claimant" />
+    </div>
+    <div class="col-md-3">
+        <select name="StatusFilter" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">Status</option>
+            <option value="pending" selected="@(Model.StatusFilter == "pending")">pending</option>
+            <option value="under_review" selected="@(Model.StatusFilter == "under_review")">under_review</option>
+            <option value="escalated" selected="@(Model.StatusFilter == "escalated")">escalated</option>
+            <option value="approved" selected="@(Model.StatusFilter == "approved")">approved</option>
+            <option value="rejected" selected="@(Model.StatusFilter == "rejected")">rejected</option>
+        </select>
+    </div>
+    <div class="col-md-2">
+        <input type="date" name="ClaimDateFilter" value="@(Model.ClaimDateFilter?.ToString("yyyy-MM-dd"))"
+               class="form-control form-control-sm" />
+    </div>
+    <div class="col-md-2 d-flex gap-1">
+        <button type="submit" class="btn btn-sm btn-secondary w-100">Search</button>
+        <a asp-page="/Claims/AssignedClaims" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </div>
+</form>
+
+<!-- gadwal el assigned claims -->
+<div class="border rounded bg-white">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Claim ID</th>
+                <th>Found Item</th>
+                <th>Claimant</th>
+                <th>Claim Date</th>
+                <th>Status</th>
+                <th style="width:100px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Claims.Count == 0)
+            {
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No assigned claims found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var c in Model.Claims)
+                {
+                    <tr>
+                        <td>CL-@c.ClaimId</td>
+                        <td>@c.FoundItem</td>
+                        <td>@c.ClaimantName</td>
+                        <td>@c.ClaimDateText</td>
+                        <td><span class="status-pill status-@c.Status">@c.Status</span></td>
+                        <td class="text-end">
+                            <a asp-page="/Claims/VerifyClaim" asp-route-claimId="@c.ClaimId" class="btn btn-sm btn-secondary px-3">Verify</a>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
