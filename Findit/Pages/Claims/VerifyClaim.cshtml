@@ -1,0 +1,178 @@
+@page
+@model Findit.Pages.Claims.VerifyClaimModel
+@{
+    ViewData["Title"] = "Verify Claim";
+}
+
+<div class="mb-2">
+    <a asp-page="/Claims/AssignedClaims" class="text-muted text-decoration-underline" style="font-size:13px;">&lt; Back to assigned claims</a>
+</div>
+
+<div class="d-flex align-items-center gap-3 mb-3">
+    <h3 class="fw-semibold mb-0">Verify claim</h3>
+    @if (Model.ClaimFound)
+    {
+        <span class="status-pill status-@Model.ClaimStatus">@Model.ClaimStatus</span>
+    }
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success py-2">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["ErrorMessage"]</div>
+}
+
+@if (!Model.ClaimFound)
+{
+    <div class="simple-card text-muted">Claim not found.</div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <!-- el na7ya el shemal: bayanat el claim w el found item -->
+        <div class="col-md-6">
+            <div class="simple-card h-100">
+                <h6 class="fw-semibold mb-3">Claim</h6>
+                <div class="row mb-3">
+                    <div class="col-4">
+                        <div class="field-label">Claim ID</div>
+                        <div>CL-@Model.ClaimId</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="field-label">Claimant</div>
+                        <div>@Model.ClaimantName</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="field-label">Claim Date</div>
+                        <div>@Model.ClaimDateText</div>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <div class="field-label">Claim Details</div>
+                    <div class="border rounded p-2 bg-light" style="font-size:13px;">@Model.ClaimDetails</div>
+                </div>
+
+                <hr />
+
+                <h6 class="fw-semibold mb-3">Found item</h6>
+                <div class="d-flex gap-3 align-items-start">
+                    <div class="item-thumb" style="width:96px;height:96px;">
+                        @if (!string.IsNullOrEmpty(Model.FoundImageUrl))
+                        {
+                            <img src="@Model.FoundImageUrl" alt="Found Item" style="width:100%;height:100%;object-fit:cover;border-radius:5px;" />
+                        }
+                        else
+                        {
+                            <span>Photo</span>
+                        }
+                    </div>
+                    <div>
+                        <div class="mb-2">
+                            <div class="field-label">Item</div>
+                            <div class="fw-semibold">@Model.FoundItemName</div>
+                        </div>
+                        <div class="mb-2">
+                            <div class="field-label">Storage Location</div>
+                            <div>@Model.StorageLocation</div>
+                        </div>
+                        <div>
+                            <div class="field-label">Found Report ID</div>
+                            <div>FR-@Model.FoundId</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- el na7ya el yemeen: form el verification result -->
+        <div class="col-md-6">
+            <form method="post" asp-page-handler="Save" class="simple-card h-100">
+                <input type="hidden" asp-for="ClaimId" />
+
+                <h6 class="fw-semibold mb-3">Verification result</h6>
+
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="approved" id="resApproved" />
+                        <label class="form-check-label" for="resApproved">Approved</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="rejected" id="resRejected" />
+                        <label class="form-check-label" for="resRejected">Rejected</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="escalated" id="resEscalated" />
+                        <label class="form-check-label" for="resEscalated">Escalate to admin</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="more_info_needed" id="resMoreInfo" />
+                        <label class="form-check-label" for="resMoreInfo">More info needed</label>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <label asp-for="Notes" class="field-label d-block">Notes</label>
+                    <textarea asp-for="Notes" rows="5" class="form-control"
+                              placeholder="Write verification notes or reason for decision..."></textarea>
+                </div>
+
+                <p class="text-muted mb-3" style="font-size:12px;">
+                    Approve or reject non-disputed claims. Escalate disputed or uncertain cases.
+                </p>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-secondary">Save Verification</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#contactInfo">
+                        Contact claimant
+                    </button>
+                </div>
+
+                <div class="collapse mt-2" id="contactInfo">
+                    <div class="border rounded p-2 bg-light" style="font-size:13px;">
+                        <strong>Email:</strong> @Model.ClaimantEmail<br />
+                        <strong>Phone:</strong> @(string.IsNullOrEmpty(Model.ClaimantPhone) ? "N/A" : Model.ClaimantPhone)
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- gadwal el verification history -->
+    <h6 class="fw-semibold mb-2">Verification history</h6>
+    <div class="border rounded bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Verification ID</th>
+                    <th>Staff</th>
+                    <th>Result</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.History.Count == 0)
+                {
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-3">No previous verification records.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var h in Model.History)
+                    {
+                        <tr>
+                            <td>VR-@h.VerificationId</td>
+                            <td>@h.StaffName</td>
+                            <td><span class="status-pill status-@h.Result">@h.Result</span></td>
+                            <td>@h.Notes</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+}
