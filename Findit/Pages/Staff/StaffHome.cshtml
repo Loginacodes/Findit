@@ -170,15 +170,15 @@
         transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .nav-item-link:hover {
-        color: var(--text-main);
-        background-color: var(--btn-ghost-hover);
-    }
+        .nav-item-link:hover {
+            color: var(--text-main);
+            background-color: var(--btn-ghost-hover);
+        }
 
-    .nav-item-link.active {
-        color: var(--text-main);
-        background-color: var(--bg-pill-active);
-    }
+        .nav-item-link.active {
+            color: var(--text-main);
+            background-color: var(--bg-pill-active);
+        }
 
     .nav-right {
         display: flex;
@@ -199,10 +199,10 @@
         transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
-    .icon-btn:hover {
-        color: var(--text-main);
-        border-color: var(--border-strong);
-    }
+        .icon-btn:hover {
+            color: var(--text-main);
+            border-color: var(--border-strong);
+        }
 
     [data-theme="dark"] .icon-moon,
     [data-theme="light"] .icon-sun {
@@ -241,10 +241,10 @@
         cursor: pointer;
     }
 
-    .logout-btn:hover {
-        background: var(--bg-card-hover);
-        border-color: var(--border-strong);
-    }
+        .logout-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+        }
 
     .dashboard-shell {
         max-width: 1220px;
@@ -266,6 +266,16 @@
         font-size: 0.9rem;
     }
 
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
     .kpi-grid {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -281,10 +291,10 @@
         transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.2s ease;
     }
 
-    .kpi-card:hover {
-        border-color: var(--border-strong);
-        transform: translateY(-1px);
-    }
+        .kpi-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+        }
 
     .kpi-icon {
         width: 34px;
@@ -295,10 +305,25 @@
         margin-bottom: 1rem;
     }
 
-    .kpi-icon.blue { background: var(--accent-blue-soft); color: var(--accent-blue-icon); }
-    .kpi-icon.teal { background: var(--accent-teal-soft); color: var(--accent-teal-icon); }
-    .kpi-icon.amber { background: var(--accent-amber-soft); color: var(--accent-amber-icon); }
-    .kpi-icon.rose { background: var(--accent-rose-soft); color: var(--accent-rose-icon); }
+        .kpi-icon.blue {
+            background: var(--accent-blue-soft);
+            color: var(--accent-blue-icon);
+        }
+
+        .kpi-icon.teal {
+            background: var(--accent-teal-soft);
+            color: var(--accent-teal-icon);
+        }
+
+        .kpi-icon.amber {
+            background: var(--accent-amber-soft);
+            color: var(--accent-amber-icon);
+        }
+
+        .kpi-icon.rose {
+            background: var(--accent-rose-soft);
+            color: var(--accent-rose-icon);
+        }
 
     .kpi-value {
         font-size: 1.75rem;
@@ -335,30 +360,30 @@
         text-align: left;
     }
 
-    .claims-table thead {
-        background: var(--bg-table-head);
-        color: var(--text-table-head);
-    }
+        .claims-table thead {
+            background: var(--bg-table-head);
+            color: var(--text-table-head);
+        }
 
-    .claims-table th {
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        padding: 0.72rem 1.15rem;
-    }
+        .claims-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.15rem;
+        }
 
-    .claims-table td {
-        padding: 0.9rem 1.15rem;
-        font-size: 0.86rem;
-        color: var(--text-main);
-        border-top: 1px solid var(--border-subtle);
-        vertical-align: middle;
-    }
+        .claims-table td {
+            padding: 0.9rem 1.15rem;
+            font-size: 0.86rem;
+            color: var(--text-main);
+            border-top: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
 
-    .claims-table tbody tr:hover {
-        background: var(--bg-card-hover);
-    }
+        .claims-table tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
 
     .claim-id {
         color: var(--link-accent);
@@ -407,8 +432,14 @@
         transition: background-color 0.15s ease;
     }
 
-    .btn-ghost-action:hover {
-        background: var(--btn-ghost-hover);
+        .btn-ghost-action:hover {
+            background: var(--btn-ghost-hover);
+        }
+
+    .storage-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
     }
 
     .storage-card {
@@ -439,7 +470,14 @@
         display: grid;
         place-items: center;
         flex-shrink: 0;
+        overflow: hidden;
     }
+
+        .storage-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
 
     .storage-item-title {
         font-size: 0.95rem;
@@ -471,9 +509,9 @@
         cursor: pointer;
     }
 
-    .btn-store:hover {
-        background: var(--btn-solid-hover);
-    }
+        .btn-store:hover {
+            background: var(--btn-solid-hover);
+        }
 
     @@media (max-width: 960px) {
         .kpi-grid {
@@ -520,7 +558,7 @@
 
     <nav class="nav-links" aria-label="Staff navigation">
         <a class="nav-item-link active" asp-page="/Staff/StaffHome">Home</a>
-        <a class="nav-item-link" asp-page="/Staff/RecordRecievedItem">Storage</a>
+        <a class="nav-item-link" asp-page="/Staff/UnclaimedItems">Storage</a>
         <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
         <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
         <a class="nav-item-link" asp-page="/Staff/ScheduleRecordItem">Returns</a>
@@ -553,7 +591,7 @@
 
         <span class="role-pill">
             <span class="role-dot"></span>
-            Staff Member
+            @Model.LoggedInStaff
         </span>
         <a class="logout-btn" asp-page="/Index">Logout</a>
     </div>
@@ -562,8 +600,13 @@
 <main class="dashboard-shell">
     <div class="page-header">
         <h1>Staff dashboard</h1>
-        <p>A quick overview of the current sample records</p>
+        <p>Live overview of assigned claims, storage queues, returns, and unclaimed items</p>
     </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
 
     <section class="kpi-grid" aria-label="Dashboard summary">
         <div class="kpi-card">
@@ -573,7 +616,7 @@
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
             </div>
-            <div class="kpi-value">3</div>
+            <div class="kpi-value">@Model.ItemsToStoreCount</div>
             <div class="kpi-label">Items to store</div>
         </div>
 
@@ -584,7 +627,7 @@
                     <rect x="8" y="8" width="8" height="8" rx="1"></rect>
                 </svg>
             </div>
-            <div class="kpi-value">12</div>
+            <div class="kpi-value">@Model.AssignedClaimsCount</div>
             <div class="kpi-label">Assigned claims</div>
         </div>
 
@@ -595,7 +638,7 @@
                     <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
                 </svg>
             </div>
-            <div class="kpi-value">5</div>
+            <div class="kpi-value">@Model.ReturnsScheduledCount</div>
             <div class="kpi-label">Returns scheduled</div>
         </div>
 
@@ -605,7 +648,7 @@
                     <polyline points="20 6 9 17 4 12"></polyline>
                 </svg>
             </div>
-            <div class="kpi-value">1</div>
+            <div class="kpi-value">@Model.UnclaimedItemsCount</div>
             <div class="kpi-label">Unclaimed items</div>
         </div>
     </section>
@@ -625,38 +668,32 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td class="claim-id">CL-1001</td>
-                        <td>Black leather wallet</td>
-                        <td class="text-muted-cell">John Doe</td>
-                        <td class="text-muted-cell">29 Oct 2026</td>
-                        <td><span class="status-badge status-pending">Pending</span></td>
-                        <td><a href="#claim-CL-1001" class="btn-ghost-action">Open</a></td>
-                    </tr>
-                    <tr>
-                        <td class="claim-id">CL-1002</td>
-                        <td>Blue water bottle</td>
-                        <td class="text-muted-cell">Jane Smith</td>
-                        <td class="text-muted-cell">30 Oct 2026</td>
-                        <td><span class="status-badge status-review">Under review</span></td>
-                        <td><a href="#claim-CL-1002" class="btn-ghost-action">Open</a></td>
-                    </tr>
-                    <tr>
-                        <td class="claim-id">CL-1003</td>
-                        <td>Silver laptop</td>
-                        <td class="text-muted-cell">Robert Lee</td>
-                        <td class="text-muted-cell">31 Oct 2026</td>
-                        <td><span class="status-badge status-pending">Pending</span></td>
-                        <td><a href="#claim-CL-1003" class="btn-ghost-action">Open</a></td>
-                    </tr>
-                    <tr>
-                        <td class="claim-id">CL-1004</td>
-                        <td>Student ID card</td>
-                        <td class="text-muted-cell">Emily Davis</td>
-                        <td class="text-muted-cell">01 Nov 2026</td>
-                        <td><span class="status-badge status-review">Under review</span></td>
-                        <td><a href="#claim-CL-1004" class="btn-ghost-action">Open</a></td>
-                    </tr>
+                    @if (Model.AssignedClaims.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6" class="text-muted-cell">No claims assigned to you right now.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var claim in Model.AssignedClaims)
+                        {
+                            var badgeClass = claim.Status switch
+                            {
+                                "under_review" => "status-review",
+                                "approved" => "status-approved",
+                                _ => "status-pending"
+                            };
+                            <tr>
+                                <td class="claim-id">@claim.ClaimCode</td>
+                                <td>@claim.ItemName</td>
+                                <td class="text-muted-cell">@claim.ClaimantName</td>
+                                <td class="text-muted-cell">@(claim.ClaimDate == DateTime.MinValue ? "—" : claim.ClaimDate.ToString("dd MMM yyyy"))</td>
+                                <td><span class="status-badge @badgeClass">@claim.Status</span></td>
+                                <td><a asp-page="/Staff/VerifyClaim" asp-route-claimId="@claim.ClaimId" class="btn-ghost-action">Open</a></td>
+                            </tr>
+                        }
+                    }
                 </tbody>
             </table>
         </div>
@@ -664,24 +701,45 @@
 
     <section id="storage" aria-labelledby="storage-heading">
         <h2 id="storage-heading" class="section-title">Found items waiting for storage</h2>
-        <div class="storage-card">
-            <div class="storage-left">
-                <div class="storage-thumb" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                        <circle cx="12" cy="13" r="4"></circle>
-                    </svg>
-                </div>
-                <div>
-                    <div class="storage-item-title">Grey backpack</div>
-                    <div class="storage-item-meta">Found at Student Center on 02 Nov 2026</div>
-                </div>
+        @if (Model.ItemsWaitingForStorage.Count == 0)
+        {
+            <div class="storage-card">
+                <span class="text-muted-cell">No approved found items waiting to be stored.</span>
             </div>
-            <div class="storage-right">
-                <span class="status-badge status-approved">approved</span>
-                <a href="#storage" class="btn-store">Store</a>
+        }
+        else
+        {
+            <div class="storage-list">
+                @foreach (var item in Model.ItemsWaitingForStorage)
+                {
+                    <div class="storage-card">
+                        <div class="storage-left">
+                            <div class="storage-thumb" aria-hidden="true">
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.ItemName" />
+                                }
+                                else
+                                {
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                        <circle cx="12" cy="13" r="4"></circle>
+                                    </svg>
+                                }
+                            </div>
+                            <div>
+                                <div class="storage-item-title">@item.ItemName</div>
+                                <div class="storage-item-meta">Found at @item.LocationText on @(item.DateFound == DateTime.MinValue ? "—" : item.DateFound.ToString("dd MMM yyyy"))</div>
+                            </div>
+                        </div>
+                        <div class="storage-right">
+                            <span class="status-badge status-approved">@item.Status</span>
+                            <a asp-page="/Staff/RecordRecievedItem" asp-route-foundId="@item.FoundId" class="btn-store">Store</a>
+                        </div>
+                    </div>
+                }
             </div>
-        </div>
+        }
     </section>
 </main>
 

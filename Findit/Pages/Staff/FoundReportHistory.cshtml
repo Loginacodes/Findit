@@ -1,0 +1,715 @@
+﻿@page
+@model Findit.Pages.Staff.FoundReportHistoryModel
+@{
+    ViewData["Title"] = "Found Report History";
+    var timelineSteps = new[] { "pending_review", "approved", "in_storage", "claimed", "returned" };
+    var currentStatus = Model.Report?.ReportStatus ?? "";
+    var activeIndex = Array.IndexOf(timelineSteps, currentStatus);
+}
+
+<style>
+    :root,
+    [data-theme="dark"] {
+        --bg-page: #07111e;
+        --bg-nav: #091627;
+        --bg-card: #0e1e33;
+        --bg-card-hover: #132742;
+        --bg-input: #091524;
+        --bg-pill-active: #173154;
+        --bg-table-head: #f3f5f8;
+        --text-table-head: #475569;
+        --border-subtle: rgba(148, 163, 184, 0.14);
+        --border-strong: rgba(148, 163, 184, 0.28);
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --link-accent: #93c5fd;
+        --btn-ghost-bg: rgba(255, 255, 255, 0.04);
+        --btn-ghost-hover: rgba(255, 255, 255, 0.12);
+        --btn-solid-bg: #e2e8f0;
+        --btn-solid-hover: #ffffff;
+        --btn-solid-text: #0f172a;
+        --badge-bg: rgba(56, 189, 248, 0.15);
+        --badge-text: #7dd3fc;
+        --accent-blue: #2563eb;
+        --role-dot: #38bdf8;
+    }
+
+    [data-theme="light"] {
+        --bg-page: #f4f7fb;
+        --bg-nav: #ffffff;
+        --bg-card: #ffffff;
+        --bg-card-hover: #f8fafc;
+        --bg-input: #f8fafc;
+        --bg-pill-active: #e8eef8;
+        --bg-table-head: #eef2f6;
+        --text-table-head: #475569;
+        --border-subtle: rgba(15, 23, 42, 0.1);
+        --border-strong: rgba(15, 23, 42, 0.22);
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --link-accent: #1d4ed8;
+        --btn-ghost-bg: #f8fafc;
+        --btn-ghost-hover: #eef2f6;
+        --btn-solid-bg: #0f172a;
+        --btn-solid-hover: #1e293b;
+        --btn-solid-text: #ffffff;
+        --badge-bg: #e0f2fe;
+        --badge-text: #0369a1;
+        --accent-blue: #2563eb;
+        --role-dot: #2563eb;
+    }
+
+    body > header,
+    body > footer {
+        display: none !important;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-page) !important;
+        color: var(--text-main) !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        min-height: 100vh;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container,
+    .container-fluid,
+    main,
+    main.pb-3 {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    .findit-topnav {
+        background-color: var(--bg-nav);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 0.75rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+
+    .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        text-decoration: none;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--accent-blue);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .brand-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1.1;
+    }
+
+    .brand-sub {
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+
+    .nav-item-link {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 500;
+        padding: 0.42rem 0.85rem;
+        border-radius: 8px;
+    }
+
+        .nav-item-link:hover {
+            color: var(--text-main);
+            background-color: var(--btn-ghost-hover);
+        }
+
+        .nav-item-link.active {
+            color: var(--text-main);
+            background-color: var(--bg-pill-active);
+        }
+
+    .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+    }
+
+    [data-theme="dark"] .icon-moon,
+    [data-theme="light"] .icon-sun {
+        display: none;
+    }
+
+    .role-pill {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.38rem 0.85rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .role-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--role-dot);
+    }
+
+    .logout-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.4rem 0.85rem;
+        border-radius: 8px;
+        text-decoration: none;
+    }
+
+    .page-shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 1.75rem 1.5rem 3.5rem;
+    }
+
+    .back-link {
+        display: inline-block;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.84rem;
+        margin-bottom: 0.65rem;
+    }
+
+        .back-link:hover {
+            color: var(--text-main);
+        }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 1.25rem;
+        color: var(--text-main);
+        letter-spacing: -0.015em;
+    }
+
+    .summary-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 1.15rem 1.35rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        margin-bottom: 1.35rem;
+        flex-wrap: wrap;
+    }
+
+    .summary-left {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+    }
+
+    .thumb-box {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-input);
+        display: grid;
+        place-items: center;
+        color: var(--text-muted);
+        font-size: 0.72rem;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+        .thumb-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .item-heading {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 0 0 0.25rem;
+    }
+
+    .item-meta {
+        font-size: 0.83rem;
+        color: var(--text-muted);
+    }
+
+    .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .section-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 1.15rem 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .grid-2 .section-card {
+        margin-bottom: 0;
+    }
+
+    .section-title {
+        font-size: 0.98rem;
+        font-weight: 600;
+        margin: 0 0 0.85rem;
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--border-subtle);
+        border-radius: 9px;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .data-table thead {
+            background: var(--bg-table-head);
+            color: var(--text-table-head);
+        }
+
+        .data-table th {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.62rem 0.9rem;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 0.72rem 0.9rem;
+            font-size: 0.83rem;
+            border-top: 1px solid var(--border-subtle);
+            color: var(--text-main);
+        }
+
+    .muted-cell {
+        color: var(--text-muted) !important;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: var(--badge-bg);
+        color: var(--badge-text);
+    }
+
+    .timeline-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .timeline-step {
+        padding: 0.35rem 0.75rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-input);
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        font-weight: 500;
+    }
+
+        .timeline-step.reached {
+            background: var(--bg-pill-active);
+            color: var(--text-main);
+            border-color: var(--accent-blue);
+        }
+
+    .timeline-line {
+        width: 24px;
+        height: 1px;
+        background: var(--border-strong);
+    }
+
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.15rem;
+    }
+
+    @@media (max-width: 960px) {
+        .grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        const savedTheme = localStorage.getItem("findit-theme") || "dark";
+        document.documentElement.setAttribute("data-theme", savedTheme);
+    })();
+</script>
+
+<header class="findit-topnav">
+    <a class="brand-group" asp-page="/Staff/StaffHome">
+        <span class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </span>
+        <span>
+            <div class="brand-title">FindIt</div>
+            <div class="brand-sub">Lost &amp; Found</div>
+        </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Staff navigation">
+        <a class="nav-item-link" asp-page="/Staff/StaffHome">Home</a>
+        <a class="nav-item-link active" asp-page="/Staff/RecordRecievedItem">Storage</a>
+        <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
+        <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
+        <a class="nav-item-link" asp-page="/Staff/ScheduleRecordItem">Returns</a>
+    </nav>
+
+    <div class="nav-right">
+        <button type="button" id="themeToggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+        </button>
+
+        <span class="role-pill">
+            <span class="role-dot"></span>
+            @Model.LoggedInStaff
+        </span>
+        <a class="logout-btn" asp-page="/Index">Logout</a>
+    </div>
+</header>
+
+<main class="page-shell">
+    <a class="back-link" asp-page="/Staff/UnclaimedItems">&lt; Back to unclaimed items</a>
+    <h1 class="page-title">Found report history</h1>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
+    @if (Model.Report != null)
+    {
+        <section class="summary-card" aria-label="Found report details">
+            <div class="summary-left">
+                <div class="thumb-box">
+                    @if (!string.IsNullOrWhiteSpace(Model.Report.ImageUrl))
+                    {
+                        <img src="@Model.Report.ImageUrl" alt="@Model.Report.ItemName" />
+                    }
+                    else
+                    {
+                        <span>@Model.Report.FoundCode</span>
+                    }
+                </div>
+                <div>
+                    <h2 class="item-heading">@Model.Report.FoundCode — @Model.Report.ItemName</h2>
+                    <div class="item-meta">
+                        Category: @Model.Report.CategoryName
+                        @if (!string.IsNullOrWhiteSpace(Model.Report.Color))
+                        {
+                            <span> · Color: @Model.Report.Color</span>
+                        }
+                        · Found: @Model.Report.DateFound.ToString("dd MMM yyyy") · Location: @Model.Report.FoundLocation
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Report.Description))
+                    {
+                        <div class="item-meta" style="margin-top:0.2rem;">@Model.Report.Description</div>
+                    }
+                </div>
+            </div>
+            <span class="status-badge">@Model.Report.ReportStatus</span>
+        </section>
+
+        <div class="grid-2">
+            <section class="section-card" aria-label="Storage records">
+                <h2 class="section-title">Storage records</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Storage ID</th>
+                                <th>Location</th>
+                                <th>Stored On</th>
+                                <th>Staff</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.StorageRecords.Count == 0)
+                            {
+                                <tr><td colspan="4" class="muted-cell">No storage records found.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var s in Model.StorageRecords)
+                                {
+                                    <tr>
+                                        <td>#@s.StorageId</td>
+                                        <td class="muted-cell">@s.Location</td>
+                                        <td class="muted-cell">@s.StoredOn.ToString("dd MMM yyyy, HH:mm")</td>
+                                        <td class="muted-cell">@s.StaffName</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section-card" aria-label="Claims">
+                <h2 class="section-title">Claims</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Claimant</th>
+                                <th>Claim Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Claims.Count == 0)
+                            {
+                                <tr><td colspan="4" class="muted-cell">No claims submitted for this report.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var c in Model.Claims)
+                                {
+                                    <tr>
+                                        <td>#@c.ClaimId</td>
+                                        <td class="muted-cell">@c.ClaimantName</td>
+                                        <td class="muted-cell">@c.ClaimDate.ToString("dd MMM yyyy")</td>
+                                        <td><span class="status-badge">@c.Status</span></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="grid-2">
+            <section class="section-card" aria-label="Verification records">
+                <h2 class="section-title">Verification records</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Staff</th>
+                                <th>Result</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.VerificationRecords.Count == 0)
+                            {
+                                <tr><td colspan="4" class="muted-cell">No verification records found.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var v in Model.VerificationRecords)
+                                {
+                                    <tr>
+                                        <td>#@v.ClaimId</td>
+                                        <td class="muted-cell">@v.StaffName</td>
+                                        <td><span class="status-badge">@v.Result</span></td>
+                                        <td class="muted-cell">@(string.IsNullOrWhiteSpace(v.Notes) ? "—" : v.Notes)</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section-card" aria-label="Admin reviews">
+                <h2 class="section-title">Admin reviews</h2>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Administrator</th>
+                                <th>Decision</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.AdminReviews.Count == 0)
+                            {
+                                <tr><td colspan="4" class="muted-cell">No admin reviews recorded.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var a in Model.AdminReviews)
+                                {
+                                    <tr>
+                                        <td>#@a.ClaimId</td>
+                                        <td class="muted-cell">@a.AdminName</td>
+                                        <td><span class="status-badge">@a.Decision</span></td>
+                                        <td class="muted-cell">@a.ReviewDate.ToString("dd MMM yyyy")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="section-card" aria-label="Item return">
+            <h2 class="section-title">Item return</h2>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Return ID</th>
+                            <th>Claim ID</th>
+                            <th>Scheduled Collection</th>
+                            <th>Collection Location</th>
+                            <th>Return Date</th>
+                            <th>Recipient</th>
+                            <th>Staff</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.ItemReturns.Count == 0)
+                        {
+                            <tr><td colspan="7" class="muted-cell">No item return recorded yet.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var ir in Model.ItemReturns)
+                            {
+                                <tr>
+                                    <td>#@ir.ReturnId</td>
+                                    <td>#@ir.ClaimId</td>
+                                    <td class="muted-cell">@(ir.ScheduledCollection.HasValue ? ir.ScheduledCollection.Value.ToString("dd MMM yyyy, HH:mm") : "—")</td>
+                                    <td class="muted-cell">@ir.CollectionLocation</td>
+                                    <td class="muted-cell">@(ir.ReturnDate.HasValue ? ir.ReturnDate.Value.ToString("dd MMM yyyy, HH:mm") : "Pending")</td>
+                                    <td class="muted-cell">@ir.RecipientName</td>
+                                    <td class="muted-cell">@ir.StaffName</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="section-card" aria-label="Report status timeline">
+            <h2 class="section-title">Report status timeline</h2>
+            <div class="timeline-row">
+                @for (var i = 0; i < timelineSteps.Length; i++)
+                {
+                    var step = timelineSteps[i];
+                    var isReached = activeIndex >= 0 && i <= activeIndex;
+                    <span class="timeline-step @(isReached ? "reached" : "")">@step</span>
+                    @if (i < timelineSteps.Length - 1)
+                    {
+                        <span class="timeline-line" aria-hidden="true"></span>
+                    }
+                }
+                @if (activeIndex < 0 && !string.IsNullOrWhiteSpace(currentStatus))
+                {
+                    <span class="timeline-line" aria-hidden="true"></span>
+                    <span class="timeline-step reached">@currentStatus</span>
+                }
+            </div>
+        </section>
+    }
+</main>
+
+<script>
+    document.getElementById("themeToggle")?.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("findit-theme", next);
+    });
+</script>

@@ -1,38 +1,47 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.SqlClient;
+using Findit.Pages.Models;
 
 namespace Findit.Pages.Staff;
 
 public class RecordRecievedItemModel : PageModel
 {
+    private readonly string _connectionString;
+
+    public RecordRecievedItemModel(DB db)
+    {
+        _connectionString = db.con.ConnectionString;
+    }
+
     public string LoggedInStaff { get; set; } = "Staff Member";
+    public int StaffUserId { get; set; } = 1;
 
     public List<ApprovedFoundReport> ApprovedReports { get; set; } = new();
+    public List<LocationOption> Locations { get; set; } = new();
     public List<StorageHistoryEntry> StorageHistory { get; set; } = new();
 
     [BindProperty]
-    public string SelectedFoundId { get; set; } = string.Empty;
+    public int SelectedFoundId { get; set; }
 
     [BindProperty]
-    public string Building { get; set; } = string.Empty;
+    public int SelectedLocationId { get; set; }
 
     [BindProperty]
-    public string FloorRoom { get; set; } = string.Empty;
-
-    [BindProperty]
-    public string StoredOn { get; set; } = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+    public DateTime StoredOn { get; set; } = DateTime.Now;
 
     public string? StatusMessage { get; set; }
+    public string? ErrorMessage { get; set; }
 
-    public void OnGet(string? foundId = null)
+    public void OnGet(int? foundId = null)
     {
-        LoadSampleData();
+        LoadPageData();
 
-        if (!string.IsNullOrWhiteSpace(foundId) && ApprovedReports.Any(r => r.FoundId == foundId))
+        if (foundId.HasValue && ApprovedReports.Any(r => r.FoundId == foundId.Value))
         {
-            SelectedFoundId = foundId;
+            SelectedFoundId = foundId.Value;
         }
-        else if (ApprovedReports.Count > 0)
+        else if (ApprovedReports.Count > 0 && SelectedFoundId == 0)
         {
             SelectedFoundId = ApprovedReports[0].FoundId;
         }
@@ -40,59 +49,177 @@ public class RecordRecievedItemModel : PageModel
 
     public IActionResult OnPost()
     {
-        LoadSampleData();
-
-        var chosen = ApprovedReports.FirstOrDefault(r => r.FoundId == SelectedFoundId);
-        var itemName = chosen?.Item ?? "Selected item";
-        var foundId = chosen?.FoundId ?? "FR-0000";
-
-        var formattedDate = DateTime.TryParse(StoredOn, out var parsed)
-            ? parsed.ToString("dd MMM yyyy, HH:mm")
-            : StoredOn;
-
-        var locationText = string.IsNullOrWhiteSpace(FloorRoom)
-            ? Building
-            : $"{Building} - {FloorRoom}";
-
-        StorageHistory.Insert(0, new StorageHistoryEntry
+        if (SelectedFoundId <= 0 || SelectedLocationId <= 0)
         {
-            StorageId = $"ST-{100 + StorageHistory.Count + 1}",
-            FoundId = foundId,
-            Item = itemName,
-            Location = string.IsNullOrWhiteSpace(locationText) ? "Main Storage" : locationText,
-            StoredOn = string.IsNullOrWhiteSpace(formattedDate) ? "06 Dec 2026" : formattedDate,
-            Staff = LoggedInStaff
-        });
+            ErrorMessage = "Please select an approved found report and a storage location.";
+            LoadPageData();
+            return Page();
+        }
 
-        StatusMessage = $"Preview updated: {foundId} ({itemName}) marked as in_storage.";
+        try
+        {
+            using var con = new SqlConnection(_connectionString);
+            con.Open();
+
+            using var tx = con.BeginTransaction();
+
+            int nextStorageId;
+            const string nextIdSql = "SELECT ISNULL(MAX(storage_id), 0) + 1 FROM storage_record;";
+            using (var nextIdCmd = new SqlCommand(nextIdSql, con, tx))
+            {
+                nextStorageId = Convert.ToInt32(nextIdCmd.ExecuteScalar());
+            }
+
+            const string insertSql = @"
+                INSERT INTO storage_record (storage_id, stored_on, found_id, location_id, staff_user_id)
+                VALUES (@storage_id, @stored_on, @found_id, @location_id, @staff_user_id);";
+
+            using (var insertCmd = new SqlCommand(insertSql, con, tx))
+            {
+                insertCmd.Parameters.Add("@storage_id", System.Data.SqlDbType.Int).Value = nextStorageId;
+                insertCmd.Parameters.Add("@stored_on", System.Data.SqlDbType.DateTime).Value = StoredOn;
+                insertCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = SelectedFoundId;
+                insertCmd.Parameters.Add("@location_id", System.Data.SqlDbType.Int).Value = SelectedLocationId;
+                insertCmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
+                insertCmd.ExecuteNonQuery();
+            }
+
+            const string updateSql = @"
+                UPDATE found_report
+                SET report_status = 'in_storage'
+                WHERE found_id = @found_id;";
+
+            using (var updateCmd = new SqlCommand(updateSql, con, tx))
+            {
+                updateCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = SelectedFoundId;
+                updateCmd.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+            StatusMessage = $"Storage record #{nextStorageId} saved and found report #{SelectedFoundId} marked as in_storage.";
+            SelectedFoundId = 0;
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage = $"Database error: {ex.Message}";
+        }
+
+        LoadPageData();
+        if (ApprovedReports.Count > 0 && SelectedFoundId == 0)
+        {
+            SelectedFoundId = ApprovedReports[0].FoundId;
+        }
+
         return Page();
     }
 
-    private void LoadSampleData()
+    private void LoadPageData()
     {
-        ApprovedReports = new List<ApprovedFoundReport>
-        {
-            new("FR-2001", "Grey backpack", "02 Nov 2026", "approved"),
-            new("FR-2002", "Blue water bottle", "30 Oct 2026", "approved"),
-            new("FR-2003", "Student ID card", "01 Nov 2026", "approved"),
-            new("FR-2004", "Black umbrella", "03 Nov 2026", "approved"),
-            new("FR-2005", "Wireless earbuds case", "04 Nov 2026", "approved")
-        };
+        ApprovedReports.Clear();
+        Locations.Clear();
+        StorageHistory.Clear();
 
-        StorageHistory = new List<StorageHistoryEntry>
+        using var con = new SqlConnection(_connectionString);
+        con.Open();
+
+        const string staffSql = "SELECT name FROM users WHERE user_id = @user_id;";
+        using (var staffCmd = new SqlCommand(staffSql, con))
         {
-            new() { StorageId = "ST-101", FoundId = "FR-1998", Item = "Blue university textbook", Location = "Main Library - Room 104", StoredOn = "28 Oct 2026", Staff = "Alex Rivera" },
-            new() { StorageId = "ST-102", FoundId = "FR-1999", Item = "Black leather wallet", Location = "Student Center - Vault B", StoredOn = "29 Oct 2026", Staff = "Alex Rivera" },
-            new() { StorageId = "ST-103", FoundId = "FR-2000", Item = "Silver laptop charger", Location = "Engineering Bldg - Locker 12", StoredOn = "01 Nov 2026", Staff = "Jordan Patel" }
-        };
+            staffCmd.Parameters.Add("@user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
+            var staffName = staffCmd.ExecuteScalar()?.ToString();
+            if (!string.IsNullOrWhiteSpace(staffName))
+            {
+                LoggedInStaff = staffName;
+            }
+        }
+
+        const string reportsSql = @"
+            SELECT found_id, item_name, date_found, report_status
+            FROM found_report
+            WHERE report_status = 'approved'
+            ORDER BY date_found DESC, found_id DESC;";
+
+        using (var cmd = new SqlCommand(reportsSql, con))
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                ApprovedReports.Add(new ApprovedFoundReport(
+                    FoundId: Convert.ToInt32(reader["found_id"]),
+                    Item: reader["item_name"]?.ToString() ?? "",
+                    Date: reader["date_found"] is DateTime dt ? dt.ToString("dd MMM yyyy") : reader["date_found"]?.ToString() ?? "",
+                    Status: reader["report_status"]?.ToString() ?? "approved"
+                ));
+            }
+        }
+
+        const string locSql = @"
+            SELECT location_id, building, floor, room
+            FROM location
+            ORDER BY building, floor, room;";
+
+        using (var cmd = new SqlCommand(locSql, con))
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var id = Convert.ToInt32(reader["location_id"]);
+                var building = reader["building"]?.ToString() ?? "";
+                var floor = reader["floor"]?.ToString() ?? "";
+                var room = reader["room"]?.ToString() ?? "";
+                var label = string.Join(" - ", new[] { building, floor, room }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                Locations.Add(new LocationOption(id, label));
+            }
+        }
+
+        const string historySql = @"
+            SELECT TOP 20
+                sr.storage_id,
+                sr.found_id,
+                fr.item_name,
+                l.building,
+                l.floor,
+                l.room,
+                sr.stored_on,
+                u.name AS staff_name
+            FROM storage_record sr
+            INNER JOIN found_report fr ON sr.found_id = fr.found_id
+            INNER JOIN location l ON sr.location_id = l.location_id
+            INNER JOIN users u ON sr.staff_user_id = u.user_id
+            ORDER BY sr.storage_id DESC;";
+
+        using (var cmd = new SqlCommand(historySql, con))
+        using (var reader = cmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                var locText = string.Join(" - ", new[]
+                {
+                    reader["building"]?.ToString(),
+                    reader["floor"]?.ToString(),
+                    reader["room"]?.ToString()
+                }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+                StorageHistory.Add(new StorageHistoryEntry
+                {
+                    StorageId = Convert.ToInt32(reader["storage_id"]),
+                    FoundId = Convert.ToInt32(reader["found_id"]),
+                    Item = reader["item_name"]?.ToString() ?? "",
+                    Location = locText,
+                    StoredOn = reader["stored_on"] is DateTime sdt ? sdt.ToString("dd MMM yyyy, HH:mm") : reader["stored_on"]?.ToString() ?? "",
+                    Staff = reader["staff_name"]?.ToString() ?? LoggedInStaff
+                });
+            }
+        }
     }
 
-    public record ApprovedFoundReport(string FoundId, string Item, string Date, string Status);
+    public record ApprovedFoundReport(int FoundId, string Item, string Date, string Status);
+    public record LocationOption(int LocationId, string DisplayName);
 
     public class StorageHistoryEntry
     {
-        public string StorageId { get; set; } = string.Empty;
-        public string FoundId { get; set; } = string.Empty;
+        public int StorageId { get; set; }
+        public int FoundId { get; set; }
         public string Item { get; set; } = string.Empty;
         public string Location { get; set; } = string.Empty;
         public string StoredOn { get; set; } = string.Empty;

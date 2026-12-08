@@ -82,7 +82,6 @@
         background: transparent !important;
     }
 
-    /* Top Navigation Bar */
     .findit-topnav {
         background-color: var(--bg-nav);
         border-bottom: 1px solid var(--border-subtle);
@@ -221,7 +220,6 @@
             border-color: var(--border-strong);
         }
 
-    /* Page Container */
     .page-shell {
         max-width: 1220px;
         margin: 0 auto;
@@ -246,7 +244,20 @@
         margin-bottom: 1.35rem;
     }
 
-    /* Two-column grid */
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.35rem;
+    }
+
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
     .split-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -269,7 +280,6 @@
         margin: 0 0 1rem;
     }
 
-    /* Search & Form Controls */
     .field-label {
         display: block;
         font-size: 0.72rem;
@@ -339,7 +349,6 @@
             background: var(--btn-solid-hover);
         }
 
-    /* Tables */
     .table-wrap {
         border: 1px solid var(--border-subtle);
         border-radius: 10px;
@@ -501,13 +510,17 @@
 <main class="page-shell">
     <h1 class="page-title">Record received item</h1>
 
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
         <div class="notice-banner">@Model.StatusMessage</div>
     }
 
     <div class="split-grid">
-        <!-- 1. Select the found report -->
         <section class="panel-card" aria-labelledby="select-report-heading">
             <h2 id="select-report-heading" class="panel-heading">1. Select the found report</h2>
 
@@ -547,7 +560,6 @@
             </div>
         </section>
 
-        <!-- 2. Storage details -->
         <section class="panel-card" aria-labelledby="storage-details-heading">
             <h2 id="storage-details-heading" class="panel-heading">2. Storage details</h2>
 
@@ -563,24 +575,13 @@
                 </div>
 
                 <div class="form-group-gap">
-                    <label asp-for="Building" class="field-label">Storage location (building)</label>
-                    <select asp-for="Building" class="form-control-custom">
-                        <option value="">Select building</option>
-                        <option value="Main Library">Main Library</option>
-                        <option value="Student Center">Student Center</option>
-                        <option value="Engineering Building">Engineering Building</option>
-                        <option value="Administration Hall">Administration Hall</option>
-                    </select>
-                </div>
-
-                <div class="form-group-gap">
-                    <label asp-for="FloorRoom" class="field-label">Floor / room</label>
-                    <select asp-for="FloorRoom" class="form-control-custom">
-                        <option value="">Select floor / room</option>
-                        <option value="Ground Floor - Storage Room A">Ground Floor - Storage Room A</option>
-                        <option value="1st Floor - Locker Bay 1">1st Floor - Locker Bay 1</option>
-                        <option value="1st Floor - Locker Bay 2">1st Floor - Locker Bay 2</option>
-                        <option value="2nd Floor - Secure Cabinet">2nd Floor - Secure Cabinet</option>
+                    <label asp-for="SelectedLocationId" class="field-label">Storage location</label>
+                    <select asp-for="SelectedLocationId" class="form-control-custom">
+                        <option value="0">Select storage location</option>
+                        @foreach (var loc in Model.Locations)
+                        {
+                            <option value="@loc.LocationId">@loc.DisplayName</option>
+                        }
                     </select>
                 </div>
 
@@ -602,7 +603,6 @@
         </section>
     </div>
 
-    <!-- Storage history -->
     <section aria-labelledby="storage-history-heading">
         <h2 id="storage-history-heading" class="section-title">Storage history</h2>
         <div class="table-wrap" style="background: var(--bg-card);">
@@ -649,7 +649,7 @@
 
     function syncSelectedRow(foundId) {
         reportRows.forEach(row => {
-            row.classList.toggle("selected-row", row.dataset.foundId === foundId);
+            row.classList.toggle("selected-row", row.dataset.foundId === String(foundId));
         });
     }
 

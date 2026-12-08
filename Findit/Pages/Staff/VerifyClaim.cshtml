@@ -1,0 +1,775 @@
+﻿@page "{claimId:int?}"
+@model Findit.Pages.Staff.VerifyClaimModel
+@{
+    ViewData["Title"] = "Verify Claim";
+}
+
+<style>
+    :root,
+    [data-theme="dark"] {
+        --bg-page: #07111e;
+        --bg-nav: #091627;
+        --bg-card: #0e1e33;
+        --bg-card-hover: #132742;
+        --bg-input: #091524;
+        --bg-pill-active: #173154;
+        --bg-table-head: #f3f5f8;
+        --text-table-head: #475569;
+        --border-subtle: rgba(148, 163, 184, 0.14);
+        --border-strong: rgba(148, 163, 184, 0.28);
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --link-accent: #93c5fd;
+        --btn-ghost-bg: rgba(255, 255, 255, 0.04);
+        --btn-ghost-hover: rgba(255, 255, 255, 0.12);
+        --btn-solid-bg: #e2e8f0;
+        --btn-solid-hover: #ffffff;
+        --btn-solid-text: #0f172a;
+        --badge-pending-bg: #ffffff;
+        --badge-pending-text: #0f172a;
+        --badge-review-bg: #fef3c7;
+        --badge-review-text: #92400e;
+        --badge-escalated-bg: #fee2e2;
+        --badge-escalated-text: #991b1b;
+        --badge-approved-bg: #dcfce7;
+        --badge-approved-text: #166534;
+        --badge-rejected-bg: #fee2e2;
+        --badge-rejected-text: #991b1b;
+        --badge-more-info-bg: #e0f2fe;
+        --badge-more-info-text: #075985;
+        --accent-blue: #2563eb;
+        --role-dot: #38bdf8;
+    }
+
+    [data-theme="light"] {
+        --bg-page: #f4f7fb;
+        --bg-nav: #ffffff;
+        --bg-card: #ffffff;
+        --bg-card-hover: #f8fafc;
+        --bg-input: #f8fafc;
+        --bg-pill-active: #e8eef8;
+        --bg-table-head: #eef2f6;
+        --text-table-head: #475569;
+        --border-subtle: rgba(15, 23, 42, 0.1);
+        --border-strong: rgba(15, 23, 42, 0.22);
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --link-accent: #1d4ed8;
+        --btn-ghost-bg: #f8fafc;
+        --btn-ghost-hover: #eef2f6;
+        --btn-solid-bg: #0f172a;
+        --btn-solid-hover: #1e293b;
+        --btn-solid-text: #ffffff;
+        --badge-pending-bg: #e2e8f0;
+        --badge-pending-text: #0f172a;
+        --badge-review-bg: #fef3c7;
+        --badge-review-text: #92400e;
+        --badge-escalated-bg: #fee2e2;
+        --badge-escalated-text: #991b1b;
+        --badge-approved-bg: #dcfce7;
+        --badge-approved-text: #166534;
+        --badge-rejected-bg: #fee2e2;
+        --badge-rejected-text: #991b1b;
+        --badge-more-info-bg: #e0f2fe;
+        --badge-more-info-text: #075985;
+        --accent-blue: #2563eb;
+        --role-dot: #2563eb;
+    }
+
+    body > header,
+    body > footer {
+        display: none !important;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-page) !important;
+        color: var(--text-main) !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        min-height: 100vh;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container,
+    .container-fluid,
+    main,
+    main.pb-3 {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    .findit-topnav {
+        background-color: var(--bg-nav);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 0.75rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+
+    .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        text-decoration: none;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--accent-blue);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .brand-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1.1;
+    }
+
+    .brand-sub {
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+
+    .nav-item-link {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 500;
+        padding: 0.42rem 0.85rem;
+        border-radius: 8px;
+    }
+
+        .nav-item-link:hover {
+            color: var(--text-main);
+            background-color: var(--btn-ghost-hover);
+        }
+
+        .nav-item-link.active {
+            color: var(--text-main);
+            background-color: var(--bg-pill-active);
+        }
+
+    .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+    }
+
+    [data-theme="dark"] .icon-moon,
+    [data-theme="light"] .icon-sun {
+        display: none;
+    }
+
+    .role-pill {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.38rem 0.85rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .role-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--role-dot);
+    }
+
+    .logout-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.4rem 0.85rem;
+        border-radius: 8px;
+        text-decoration: none;
+    }
+
+    .page-shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 1.75rem 1.5rem 3.5rem;
+    }
+
+    .back-link {
+        display: inline-block;
+        font-size: 0.82rem;
+        color: var(--text-muted);
+        text-decoration: none;
+        margin-bottom: 0.65rem;
+    }
+
+        .back-link:hover {
+            color: var(--text-main);
+        }
+
+    .title-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .page-title {
+        font-size: 1.7rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--text-main);
+        letter-spacing: -0.015em;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 600;
+    }
+
+    .status-pending {
+        background: var(--badge-pending-bg);
+        color: var(--badge-pending-text);
+    }
+
+    .status-under_review {
+        background: var(--badge-review-bg);
+        color: var(--badge-review-text);
+    }
+
+    .status-escalated {
+        background: var(--badge-escalated-bg);
+        color: var(--badge-escalated-text);
+    }
+
+    .status-approved {
+        background: var(--badge-approved-bg);
+        color: var(--badge-approved-text);
+    }
+
+    .status-rejected {
+        background: var(--badge-rejected-bg);
+        color: var(--badge-rejected-text);
+    }
+
+    .status-more_info_needed {
+        background: var(--badge-more-info-bg);
+        color: var(--badge-more-info-text);
+    }
+
+    .notice-banner {
+        background: var(--bg-card);
+        border: 1px solid var(--border-strong);
+        color: var(--text-main);
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
+    .split-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .panel-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 1.3rem;
+    }
+
+    .card-heading {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin: 0 0 1rem;
+    }
+
+    .meta-row {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .field-label {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.3rem;
+    }
+
+    .meta-value {
+        font-size: 0.86rem;
+        color: var(--text-main);
+        font-weight: 500;
+    }
+
+    .details-box {
+        font-size: 0.85rem;
+        color: var(--text-main);
+        line-height: 1.5;
+        padding-bottom: 1rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .found-subgrid {
+        display: grid;
+        grid-template-columns: 150px 1fr;
+        gap: 1rem;
+        align-items: start;
+    }
+
+    .wire-thumbs {
+        display: grid;
+        grid-template-columns: 1.35fr 0.65fr;
+        gap: 0.4rem;
+        height: 92px;
+    }
+
+    .wire-box {
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        background: var(--bg-input);
+        position: relative;
+        overflow: hidden;
+    }
+
+        .wire-box::before,
+        .wire-box::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top right, transparent calc(50% - 0.5px), var(--border-subtle) 50%, transparent calc(50% + 0.5px)), linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--border-subtle) 50%, transparent calc(50% + 0.5px));
+        }
+
+    .wire-side-stack {
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: 0.4rem;
+    }
+
+    .found-fields {
+        display: grid;
+        gap: 0.65rem;
+    }
+
+    .radio-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .radio-option {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.84rem;
+        color: var(--text-main);
+        cursor: pointer;
+    }
+
+    .textarea-custom {
+        width: 100%;
+        min-height: 110px;
+        box-sizing: border-box;
+        background: var(--bg-input);
+        border: 1px solid var(--border-strong);
+        color: var(--text-main);
+        border-radius: 8px;
+        padding: 0.65rem 0.8rem;
+        font-size: 0.85rem;
+        resize: vertical;
+        outline: none;
+    }
+
+        .textarea-custom:focus {
+            border-color: var(--accent-blue);
+        }
+
+    .helper-inline {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin: 0.45rem 0 0.95rem;
+    }
+
+    .btn-save {
+        width: 100%;
+        background: var(--btn-solid-bg);
+        color: var(--btn-solid-text);
+        border: none;
+        border-radius: 8px;
+        padding: 0.6rem 1rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        margin-bottom: 0.55rem;
+    }
+
+        .btn-save:hover {
+            background: var(--btn-solid-hover);
+        }
+
+    .btn-contact {
+        width: 100%;
+        background: var(--btn-ghost-bg);
+        color: var(--text-main);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 0.56rem 1rem;
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+        .btn-contact:hover {
+            background: var(--btn-ghost-hover);
+        }
+
+    .section-title {
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin: 0 0 0.8rem;
+    }
+
+    .table-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        overflow-x: auto;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .data-table thead {
+            background: var(--bg-table-head);
+            color: var(--text-table-head);
+        }
+
+        .data-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.05rem;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 0.8rem 1.05rem;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            border-top: 1px solid var(--border-subtle);
+        }
+
+    .id-cell {
+        color: var(--link-accent);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .muted-cell {
+        color: var(--text-muted) !important;
+    }
+
+    @@media (max-width: 900px) {
+        .split-grid,
+        .meta-row,
+        .found-subgrid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+    (function () {
+        const savedTheme = localStorage.getItem("findit-theme") || "dark";
+        document.documentElement.setAttribute("data-theme", savedTheme);
+    })();
+</script>
+
+<header class="findit-topnav">
+    <a class="brand-group" asp-page="/Staff/StaffHome">
+        <span class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </span>
+        <span>
+            <div class="brand-title">FindIt</div>
+            <div class="brand-sub">Lost &amp; Found</div>
+        </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Staff navigation">
+        <a class="nav-item-link" asp-page="/Staff/StaffHome">Home</a>
+        <a class="nav-item-link" asp-page="/Staff/RecordRecievedItem">Storage</a>
+        <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
+        <a class="nav-item-link active" asp-page="/Staff/ItemClaims">Claims</a>
+        <a class="nav-item-link" asp-page="/Staff/ScheduleRecordItem">Returns</a>
+    </nav>
+
+    <div class="nav-right">
+        <button type="button" id="themeToggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+        </button>
+
+        <span class="role-pill">
+            <span class="role-dot"></span>
+            @Model.LoggedInStaff
+        </span>
+        <a class="logout-btn" asp-page="/Index">Logout</a>
+    </div>
+</header>
+
+<main class="page-shell">
+    <a class="back-link" asp-page="/Staff/ItemClaims">&lt; Back to assigned claims</a>
+
+    <div class="title-row">
+        <h1 class="page-title">Verify claim</h1>
+        @if (Model.ClaimFound)
+        {
+            <span class="status-badge status-@Model.ClaimStatus">@Model.ClaimStatus</span>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="notice-banner">@Model.StatusMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ClaimantEmail))
+    {
+        <div id="contactInfoBanner" class="notice-banner" style="display: none;">
+            Claimant contact: <strong>@Model.ClaimantName</strong> — <span>@Model.ClaimantEmail</span>
+        </div>
+    }
+
+    @if (Model.ClaimFound)
+    {
+        <div class="split-grid">
+            <section class="panel-card" aria-label="Claim and found item details">
+                <h2 class="card-heading">Claim</h2>
+
+                <div class="meta-row">
+                    <div>
+                        <span class="field-label">Claim ID</span>
+                        <div class="meta-value id-cell">#@Model.ClaimId</div>
+                    </div>
+                    <div>
+                        <span class="field-label">Claimant</span>
+                        <div class="meta-value">@Model.ClaimantName</div>
+                    </div>
+                    <div>
+                        <span class="field-label">Claim Date</span>
+                        <div class="meta-value">@Model.ClaimDateFormatted</div>
+                    </div>
+                </div>
+
+                <span class="field-label">Claim Details</span>
+                <div class="details-box">@Model.ClaimDetails</div>
+
+                <h2 class="card-heading">Found item</h2>
+                <div class="found-subgrid">
+                    <div class="wire-thumbs" aria-hidden="true">
+                        <div class="wire-box"></div>
+                        <div class="wire-side-stack">
+                            <div class="wire-box"></div>
+                            <div class="wire-box"></div>
+                        </div>
+                    </div>
+
+                    <div class="found-fields">
+                        <div>
+                            <span class="field-label">Item</span>
+                            <div class="meta-value">@Model.FoundItemName</div>
+                        </div>
+                        <div>
+                            <span class="field-label">Storage Location</span>
+                            <div class="meta-value">@Model.StorageLocation</div>
+                        </div>
+                        <div>
+                            <span class="field-label">Found Report ID</span>
+                            <div class="meta-value id-cell">#@Model.FoundId</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-card" aria-label="Verification result">
+                <h2 class="card-heading">Verification result</h2>
+
+                <form method="post" asp-page-handler="SaveVerification">
+                    <input type="hidden" asp-for="ClaimId" />
+
+                    <div class="radio-grid">
+                        <label class="radio-option">
+                            <input type="radio" asp-for="SelectedResult" value="approved" />
+                            <span>Approved</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" asp-for="SelectedResult" value="rejected" />
+                            <span>Rejected</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" asp-for="SelectedResult" value="escalated" />
+                            <span>Escalate to admin</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" asp-for="SelectedResult" value="more_info_needed" />
+                            <span>More info needed</span>
+                        </label>
+                    </div>
+
+                    <label asp-for="Notes" class="field-label">Notes</label>
+                    <textarea asp-for="Notes" class="textarea-custom" placeholder="Enter verification notes or reason..."></textarea>
+                    <p class="helper-inline">Approve or reject non-disputed claims. Escalate disputed or uncertain cases.</p>
+
+                    <button type="submit" class="btn-save">Save Verification</button>
+                    <button type="button" id="contactClaimantBtn" class="btn-contact">Contact claimant</button>
+                </form>
+            </section>
+        </div>
+
+        <section aria-labelledby="history-heading">
+            <h2 id="history-heading" class="section-title">Verification history</h2>
+
+            <div class="table-panel">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Verification ID</th>
+                            <th>Staff</th>
+                            <th>Result</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.VerificationHistory.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="muted-cell">No verification records logged for this claim yet.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var row in Model.VerificationHistory)
+                            {
+                                <tr>
+                                    <td class="id-cell">#@row.VerificationId</td>
+                                    <td>@row.StaffName</td>
+                                    <td><span class="status-badge status-@row.Result">@row.Result</span></td>
+                                    <td class="muted-cell">@row.Notes</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+</main>
+
+<script>
+    document.getElementById("themeToggle")?.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("findit-theme", next);
+    });
+
+    document.getElementById("contactClaimantBtn")?.addEventListener("click", function () {
+        const banner = document.getElementById("contactInfoBanner");
+        if (banner) {
+            banner.style.display = banner.style.display === "none" ? "block" : "none";
+        }
+    });
+</script>

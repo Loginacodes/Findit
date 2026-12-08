@@ -25,8 +25,8 @@
         --btn-solid-bg: #e2e8f0;
         --btn-solid-hover: #ffffff;
         --btn-solid-text: #0f172a;
-        --badge-approved-bg: #e2e8f0;
-        --badge-approved-text: #0f172a;
+        --badge-approved-bg: #dcfce7;
+        --badge-approved-text: #166534;
         --accent-blue: #2563eb;
         --role-dot: #38bdf8;
     }
@@ -82,7 +82,6 @@
         background: transparent !important;
     }
 
-    /* Top Navigation Bar */
     .findit-topnav {
         background-color: var(--bg-nav);
         border-bottom: 1px solid var(--border-subtle);
@@ -94,7 +93,6 @@
         position: sticky;
         top: 0;
         z-index: 50;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .brand-group {
@@ -144,7 +142,6 @@
         font-weight: 500;
         padding: 0.42rem 0.85rem;
         border-radius: 8px;
-        transition: background-color 0.15s ease, color 0.15s ease;
     }
 
         .nav-item-link:hover {
@@ -174,11 +171,6 @@
         place-items: center;
         cursor: pointer;
     }
-
-        .icon-btn:hover {
-            color: var(--text-main);
-            border-color: var(--border-strong);
-        }
 
     [data-theme="dark"] .icon-moon,
     [data-theme="light"] .icon-sun {
@@ -216,24 +208,37 @@
         text-decoration: none;
     }
 
-        .logout-btn:hover {
-            background: var(--bg-card-hover);
-            border-color: var(--border-strong);
-        }
-
-    /* Main Content */
     .page-shell {
-        max-width: 1220px;
+        max-width: 1280px;
         margin: 0 auto;
-        padding: 2rem 1.5rem 3.5rem;
+        padding: 1.75rem 1.5rem 3.5rem;
     }
 
     .page-title {
         font-size: 1.75rem;
         font-weight: 700;
-        margin: 0 0 1.25rem;
+        margin: 0 0 1.15rem;
         color: var(--text-main);
         letter-spacing: -0.015em;
+    }
+
+    .selected-banner {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        padding: 0.72rem 1rem;
+        margin-bottom: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: 0.84rem;
+        flex-wrap: wrap;
+    }
+
+    .selected-hint {
+        color: var(--text-muted);
+        font-size: 0.8rem;
     }
 
     .notice-banner {
@@ -243,35 +248,29 @@
         padding: 0.75rem 1rem;
         border-radius: 10px;
         font-size: 0.85rem;
-        margin-bottom: 1.25rem;
-    }
-
-    .active-selection-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        border-radius: 10px;
-        padding: 0.65rem 1rem;
         margin-bottom: 1.15rem;
-        font-size: 0.84rem;
-        color: var(--text-muted);
     }
 
-        .active-selection-bar strong {
-            color: var(--text-main);
-        }
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.15rem;
+    }
 
-    /* Approved Claims Table */
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
     .table-panel {
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
         overflow-x: auto;
-        margin-bottom: 1.5rem;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
+        margin-bottom: 1.35rem;
     }
 
     .data-table {
@@ -290,28 +289,20 @@
             font-weight: 700;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            padding: 0.72rem 1.1rem;
+            padding: 0.72rem 1.05rem;
             white-space: nowrap;
         }
 
         .data-table td {
-            padding: 0.85rem 1.1rem;
-            font-size: 0.86rem;
+            padding: 0.82rem 1.05rem;
+            font-size: 0.85rem;
             color: var(--text-main);
             border-top: 1px solid var(--border-subtle);
             vertical-align: middle;
         }
 
-    .claim-row {
-        transition: background-color 0.15s ease;
-    }
-
-        .claim-row:hover {
+        .data-table tbody tr.selected-row {
             background: var(--bg-card-hover);
-        }
-
-        .claim-row.selected-row {
-            background: var(--bg-pill-active);
         }
 
     .id-cell {
@@ -329,11 +320,8 @@
         display: inline-block;
         padding: 0.22rem 0.65rem;
         border-radius: 999px;
-        font-size: 0.74rem;
+        font-size: 0.73rem;
         font-weight: 600;
-    }
-
-    .status-approved {
         background: var(--badge-approved-bg);
         color: var(--badge-approved-text);
     }
@@ -347,61 +335,47 @@
         padding: 0.34rem 0.85rem;
         border-radius: 7px;
         cursor: pointer;
-        transition: background-color 0.15s ease;
     }
 
-        .btn-select:hover,
-        .claim-row.selected-row .btn-select {
+        .btn-select:hover {
             background: var(--btn-solid-bg);
             color: var(--btn-solid-text);
             border-color: transparent;
         }
 
-    /* Two-column action cards */
-    .split-grid {
+    .action-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(2, 1fr);
         gap: 1.25rem;
-        margin-bottom: 1rem;
+        margin-bottom: 0.85rem;
     }
 
-    .panel-card {
+    .action-card {
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
         padding: 1.35rem;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .panel-heading {
+    .card-title {
         font-size: 1rem;
         font-weight: 600;
         color: var(--text-main);
         margin: 0 0 1.05rem;
     }
 
+    .field-group {
+        margin-bottom: 0.95rem;
+    }
+
     .field-label {
         display: block;
-        font-size: 0.7rem;
+        font-size: 0.68rem;
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
         color: var(--text-muted);
-        margin-bottom: 0.4rem;
-    }
-
-    .form-group-gap {
-        margin-bottom: 0.95rem;
-    }
-
-    .form-row-2 {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.85rem;
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.38rem;
     }
 
     .form-control-custom {
@@ -411,7 +385,7 @@
         border: 1px solid var(--border-strong);
         color: var(--text-main);
         border-radius: 8px;
-        padding: 0.55rem 0.8rem;
+        padding: 0.58rem 0.8rem;
         font-size: 0.86rem;
         outline: none;
     }
@@ -420,52 +394,43 @@
             border-color: var(--accent-blue);
         }
 
-        .form-control-custom[readonly] {
-            opacity: 0.78;
-            cursor: default;
-        }
-
-    .helper-note {
-        font-size: 0.78rem;
-        color: var(--text-muted);
-        margin: 0.25rem 0 1.15rem;
+    .handover-split {
+        display: grid;
+        grid-template-columns: 1fr 0.7fr;
+        gap: 0.85rem;
     }
 
-    .btn-submit-full {
+    .helper-text {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin: 0.25rem 0 1rem;
+    }
+
+    .btn-primary-action {
         width: 100%;
         background: var(--btn-solid-bg);
         color: var(--btn-solid-text);
         border: none;
         border-radius: 8px;
-        padding: 0.65rem 1rem;
-        font-size: 0.88rem;
+        padding: 0.62rem 1rem;
+        font-size: 0.86rem;
         font-weight: 600;
         cursor: pointer;
-        transition: background-color 0.15s ease;
     }
 
-        .btn-submit-full:hover {
+        .btn-primary-action:hover {
             background: var(--btn-solid-hover);
         }
 
-    .footer-rule-note {
-        font-size: 0.8rem;
+    .footnote {
+        font-size: 0.78rem;
         color: var(--text-muted);
-        margin: 0.4rem 0 0;
+        margin: 0;
     }
 
     @@media (max-width: 960px) {
-        .split-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .findit-topnav {
-            flex-wrap: wrap;
-        }
-    }
-
-    @@media (max-width: 600px) {
-        .form-row-2 {
+        .action-grid,
+        .handover-split {
             grid-template-columns: 1fr;
         }
     }
@@ -499,6 +464,7 @@
         <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
         <a class="nav-item-link active" asp-page="/Staff/ScheduleRecordItem">Returns</a>
     </nav>
+
     <div class="nav-right">
         <button type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -535,16 +501,21 @@
 <main class="page-shell">
     <h1 class="page-title">Item returns</h1>
 
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
         <div class="notice-banner">@Model.StatusMessage</div>
     }
 
-    <div class="active-selection-bar">
+    <div class="selected-banner">
         <div>
-            Selected claim: <strong id="selectedClaimSummary">@Model.SelectedClaimId</strong>
+            Selected claim: <strong>@(string.IsNullOrWhiteSpace(Model.SelectedClaimLabel) ? "None available" : Model.SelectedClaimLabel)</strong>
         </div>
-        <div>Click <strong>Select</strong> on any approved claim to update both panels below.</div>
+        <div class="selected-hint">Click <strong>Select</strong> on any approved claim to update both panels below.</div>
     </div>
 
     <div class="table-panel">
@@ -560,70 +531,77 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var row in Model.ApprovedClaims)
+                @if (Model.ApprovedClaims.Count == 0)
                 {
-                    var isSelected = row.ClaimId == Model.SelectedClaimId;
-                    <tr class="claim-row @(isSelected ? "selected-row" : "")"
-                        data-claim-id="@row.ClaimId"
-                        data-item="@row.Item"
-                        data-claimant="@row.Claimant">
-                        <td class="id-cell">@row.ClaimId</td>
-                        <td>@row.Item</td>
-                        <td class="muted-cell">@row.Claimant</td>
-                        <td><span class="status-badge status-approved">@row.ClaimStatus</span></td>
-                        <td class="muted-cell">@row.Collection</td>
-                        <td>
-                            <button type="button" class="btn-select" data-select-claim="@row.ClaimId">Select</button>
-                        </td>
+                    <tr>
+                        <td colspan="6" class="muted-cell">No approved claims available for return scheduling.</td>
                     </tr>
+                }
+                else
+                {
+                    @foreach (var row in Model.ApprovedClaims)
+                    {
+                        var isSelected = row.ClaimId == Model.SelectedClaimId;
+                        <tr class="@(isSelected ? "selected-row" : "")">
+                            <td class="id-cell">@row.ClaimCode</td>
+                            <td>@row.ItemName</td>
+                            <td class="muted-cell">@row.ClaimantName</td>
+                            <td><span class="status-badge">@row.ClaimStatus</span></td>
+                            <td class="muted-cell">@row.CollectionSummary</td>
+                            <td>
+                                <form method="post" asp-page-handler="SelectClaim" style="display:inline;">
+                                    <input type="hidden" name="claimId" value="@row.ClaimId" />
+                                    <button type="submit" class="btn-select">Select</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
                 }
             </tbody>
         </table>
     </div>
 
-    <div class="split-grid">
-        <!-- 1. Schedule collection -->
-        <section class="panel-card" aria-labelledby="schedule-heading">
-            <form method="post" asp-page-handler="Schedule">
-                <input type="hidden" asp-for="SelectedClaimId" class="claim-id-hidden" />
-                <h2 id="schedule-heading" class="panel-heading">1. Schedule collection</h2>
+    <div class="action-grid">
+        <section class="action-card" aria-label="Schedule collection">
+            <h2 class="card-title">1. Schedule collection</h2>
 
-                <div class="form-group-gap">
-                    <label asp-for="ScheduledDate" class="field-label">Scheduled collection date</label>
-                    <input asp-for="ScheduledDate" type="datetime-local" class="form-control-custom" />
+            <form method="post" asp-page-handler="ScheduleCollection">
+                <input type="hidden" asp-for="SelectedClaimId" />
+
+                <div class="field-group">
+                    <label asp-for="ScheduledCollectionDate" class="field-label">Scheduled collection date</label>
+                    <input asp-for="ScheduledCollectionDate" type="datetime-local" class="form-control-custom" />
                 </div>
 
-                <div class="form-group-gap">
+                <div class="field-group">
                     <label asp-for="CollectionLocation" class="field-label">Collection location</label>
-                    <input asp-for="CollectionLocation"
-                           type="text"
-                           class="form-control-custom"
-                           placeholder="e.g. Lost &amp; Found office" />
+                    <input asp-for="CollectionLocation" type="text" class="form-control-custom" placeholder="e.g. Lost &amp; Found office" />
                 </div>
 
-                <p class="helper-note">The claimant is notified of the collection time and place.</p>
+                <p class="helper-text">The claimant is notified of the collection time and place.</p>
 
-                <button type="submit" class="btn-submit-full">Schedule Collection</button>
+                <button type="submit" class="btn-primary-action">Schedule Collection</button>
             </form>
         </section>
 
-        <!-- 2. Confirm handover -->
-        <section class="panel-card" aria-labelledby="handover-heading">
-            <form method="post" asp-page-handler="Handover">
-                <input type="hidden" asp-for="SelectedClaimId" class="claim-id-hidden" />
-                <h2 id="handover-heading" class="panel-heading">2. Confirm handover</h2>
+        <section class="action-card" aria-label="Confirm handover">
+            <h2 class="card-title">2. Confirm handover</h2>
 
-                <div class="form-group-gap">
-                    <label asp-for="ReceivedByUser" class="field-label">Received by (registered user)</label>
-                    <select asp-for="ReceivedByUser" id="receivedBySelect" class="form-control-custom">
-                        @foreach (var row in Model.ApprovedClaims)
+            <form method="post" asp-page-handler="ConfirmHandover">
+                <input type="hidden" asp-for="SelectedClaimId" />
+                <input type="hidden" asp-for="CollectionLocation" />
+
+                <div class="field-group">
+                    <label asp-for="RecipientUserId" class="field-label">Received by (registered user)</label>
+                    <select asp-for="RecipientUserId" class="form-control-custom">
+                        @foreach (var user in Model.RegisteredUsers)
                         {
-                            <option value="@row.Claimant">@row.Claimant (@row.ClaimId — @row.Item)</option>
+                            <option value="@user.UserId">@user.Name (@Model.SelectedClaimLabel)</option>
                         }
                     </select>
                 </div>
 
-                <div class="form-row-2">
+                <div class="handover-split field-group">
                     <div>
                         <label asp-for="ReturnDate" class="field-label">Return date</label>
                         <input asp-for="ReturnDate" type="datetime-local" class="form-control-custom" />
@@ -634,14 +612,14 @@
                     </div>
                 </div>
 
-                <p class="helper-note">Confirming sets the found report to returned.</p>
+                <p class="helper-text">Confirming sets the found report to returned.</p>
 
-                <button type="submit" class="btn-submit-full">Confirm Handover</button>
+                <button type="submit" class="btn-primary-action">Confirm Handover</button>
             </form>
         </section>
     </div>
 
-    <p class="footer-rule-note">Each approved claim can have only one item return.</p>
+    <p class="footnote">Each approved claim can have only one item return.</p>
 </main>
 
 <script>
@@ -651,34 +629,4 @@
         document.documentElement.setAttribute("data-theme", next);
         localStorage.setItem("findit-theme", next);
     });
-
-    const claimRows = Array.from(document.querySelectorAll(".claim-row"));
-    const hiddenInputs = Array.from(document.querySelectorAll(".claim-id-hidden"));
-    const summaryEl = document.getElementById("selectedClaimSummary");
-    const receivedBySelect = document.getElementById("receivedBySelect");
-
-    function selectClaimRow(row) {
-        if (!row) return;
-        const claimId = row.dataset.claimId || "";
-        const item = row.dataset.item || "";
-        const claimant = row.dataset.claimant || "";
-
-        claimRows.forEach(r => r.classList.toggle("selected-row", r === row));
-        hiddenInputs.forEach(inp => { inp.value = claimId; });
-        if (summaryEl) {
-            summaryEl.textContent = `${claimId} — ${item} (${claimant})`;
-        }
-        if (receivedBySelect && claimant) {
-            receivedBySelect.value = claimant;
-        }
-    }
-
-    document.querySelectorAll("[data-select-claim]").forEach(btn => {
-        btn.addEventListener("click", function () {
-            selectClaimRow(this.closest(".claim-row"));
-        });
-    });
-
-    const initialSelected = claimRows.find(r => r.classList.contains("selected-row")) || claimRows[0];
-    selectClaimRow(initialSelected);
 </script>

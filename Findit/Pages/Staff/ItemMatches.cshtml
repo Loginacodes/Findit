@@ -90,7 +90,6 @@
         background: transparent !important;
     }
 
-    /* Top Navigation Bar */
     .findit-topnav {
         background-color: var(--bg-nav);
         border-bottom: 1px solid var(--border-subtle);
@@ -229,7 +228,6 @@
             border-color: var(--border-strong);
         }
 
-    /* Page Shell */
     .page-shell {
         max-width: 1220px;
         margin: 0 auto;
@@ -254,7 +252,20 @@
         margin-bottom: 1.25rem;
     }
 
-    /* Create a match card */
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
     .create-card {
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
@@ -332,7 +343,6 @@
         color: var(--text-muted);
     }
 
-    /* All matches header + filter pills */
     .matches-header {
         display: flex;
         align-items: center;
@@ -379,7 +389,6 @@
             font-weight: 600;
         }
 
-    /* Matches Table */
     .table-panel {
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
@@ -553,12 +562,16 @@
 <main class="page-shell">
     <h1 class="page-title">Matches</h1>
 
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
         <div class="notice-banner">@Model.StatusMessage</div>
     }
 
-    <!-- Create a match -->
     <section class="create-card" aria-labelledby="create-match-heading">
         <h2 id="create-match-heading" class="card-heading">Create a match</h2>
 
@@ -569,7 +582,7 @@
                     <select asp-for="SelectedLostId" class="form-control-custom">
                         @foreach (var lost in Model.LostReports)
                         {
-                            <option value="@lost.Id">@lost.Id — @lost.Item</option>
+                            <option value="@lost.Id">#@lost.Id — @lost.Item</option>
                         }
                     </select>
                 </div>
@@ -579,7 +592,7 @@
                     <select asp-for="SelectedFoundId" class="form-control-custom">
                         @foreach (var found in Model.FoundReports)
                         {
-                            <option value="@found.Id">@found.Id — @found.Item</option>
+                            <option value="@found.Id">#@found.Id — @found.Item</option>
                         }
                     </select>
                 </div>
@@ -592,12 +605,11 @@
 
             <div class="create-actions">
                 <button type="submit" class="btn-create">Create Match</button>
-                <span class="helper-inline">Created matches start as suggested.</span>
+                <span class="helper-inline">Please select matching reports correctly</span>
             </div>
         </form>
     </section>
 
-    <!-- All matches -->
     <section id="matches-table" aria-labelledby="all-matches-heading">
         <div class="matches-header">
             <h2 id="all-matches-heading" class="section-title">All matches</h2>

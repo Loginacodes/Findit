@@ -94,7 +94,6 @@
         background: transparent !important;
     }
 
-    /* Top Navigation Bar */
     .findit-topnav {
         background-color: var(--bg-nav);
         border-bottom: 1px solid var(--border-subtle);
@@ -159,15 +158,15 @@
         transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    .nav-item-link:hover {
-        color: var(--text-main);
-        background-color: var(--btn-ghost-hover);
-    }
+        .nav-item-link:hover {
+            color: var(--text-main);
+            background-color: var(--btn-ghost-hover);
+        }
 
-    .nav-item-link.active {
-        color: var(--text-main);
-        background-color: var(--bg-pill-active);
-    }
+        .nav-item-link.active {
+            color: var(--text-main);
+            background-color: var(--bg-pill-active);
+        }
 
     .nav-right {
         display: flex;
@@ -187,10 +186,10 @@
         cursor: pointer;
     }
 
-    .icon-btn:hover {
-        color: var(--text-main);
-        border-color: var(--border-strong);
-    }
+        .icon-btn:hover {
+            color: var(--text-main);
+            border-color: var(--border-strong);
+        }
 
     [data-theme="dark"] .icon-moon,
     [data-theme="light"] .icon-sun {
@@ -228,12 +227,11 @@
         text-decoration: none;
     }
 
-    .logout-btn:hover {
-        background: var(--bg-card-hover);
-        border-color: var(--border-strong);
-    }
+        .logout-btn:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-strong);
+        }
 
-    /* Page Container */
     .page-shell {
         max-width: 1220px;
         margin: 0 auto;
@@ -258,7 +256,20 @@
         margin-bottom: 1.25rem;
     }
 
-    /* Filter Bar */
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
     .filter-toolbar {
         display: grid;
         grid-template-columns: 1.8fr 0.8fr 0.8fr;
@@ -278,11 +289,10 @@
         outline: none;
     }
 
-    .form-control-custom:focus {
-        border-color: var(--accent-blue);
-    }
+        .form-control-custom:focus {
+            border-color: var(--accent-blue);
+        }
 
-    /* Claims Table */
     .table-panel {
         background: var(--bg-card);
         border: 1px solid var(--border-subtle);
@@ -297,31 +307,31 @@
         text-align: left;
     }
 
-    .data-table thead {
-        background: var(--bg-table-head);
-        color: var(--text-table-head);
-    }
+        .data-table thead {
+            background: var(--bg-table-head);
+            color: var(--text-table-head);
+        }
 
-    .data-table th {
-        font-size: 0.7rem;
-        font-weight: 700;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        padding: 0.72rem 1.05rem;
-        white-space: nowrap;
-    }
+        .data-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.05rem;
+            white-space: nowrap;
+        }
 
-    .data-table td {
-        padding: 0.82rem 1.05rem;
-        font-size: 0.85rem;
-        color: var(--text-main);
-        border-top: 1px solid var(--border-subtle);
-        vertical-align: middle;
-    }
+        .data-table td {
+            padding: 0.82rem 1.05rem;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            border-top: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
 
-    .data-table tbody tr:hover {
-        background: var(--bg-card-hover);
-    }
+        .data-table tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
 
     .id-cell {
         color: var(--link-accent);
@@ -372,73 +382,16 @@
         padding: 0.34rem 0.85rem;
         border-radius: 7px;
         cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
         transition: background-color 0.15s ease;
     }
 
-    .btn-verify:hover {
-        background: var(--btn-solid-bg);
-        color: var(--btn-solid-text);
-        border-color: transparent;
-    }
-
-    /* Verification Drawer / Panel */
-    .verify-panel {
-        margin-top: 1.5rem;
-        background: var(--bg-card);
-        border: 1px solid var(--border-strong);
-        border-radius: 12px;
-        padding: 1.25rem 1.35rem;
-    }
-
-    .verify-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        margin-bottom: 0.65rem;
-    }
-
-    .verify-title {
-        font-size: 1rem;
-        font-weight: 600;
-        color: var(--text-main);
-        margin: 0;
-    }
-
-    .verify-notes {
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        margin: 0 0 1rem;
-    }
-
-    .verify-actions {
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        flex-wrap: wrap;
-    }
-
-    .btn-decision {
-        background: var(--btn-ghost-bg);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
-        font-size: 0.8rem;
-        font-weight: 500;
-        padding: 0.42rem 0.85rem;
-        border-radius: 8px;
-        cursor: pointer;
-    }
-
-    .btn-decision.primary {
-        background: var(--btn-solid-bg);
-        color: var(--btn-solid-text);
-        border-color: transparent;
-        font-weight: 600;
-    }
-
-    .btn-decision:hover {
-        opacity: 0.92;
-    }
+        .btn-verify:hover {
+            background: var(--btn-solid-bg);
+            color: var(--btn-solid-text);
+            border-color: transparent;
+        }
 
     @@media (max-width: 900px) {
         .filter-toolbar {
@@ -516,6 +469,11 @@
 <main class="page-shell">
     <h1 class="page-title">Assigned claims</h1>
 
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
         <div class="notice-banner">@Model.StatusMessage</div>
@@ -538,8 +496,9 @@
 
         <select id="dateFilter" class="form-control-custom" aria-label="Filter by claim date">
             <option value="">Claim date</option>
-            <option value="oct-2026">29 – 31 Oct 2026</option>
-            <option value="nov-2026">01 – 05 Nov 2026</option>
+            <option value="2026-10">October 2026</option>
+            <option value="2026-11">November 2026</option>
+            <option value="2026-12">December 2026</option>
         </select>
     </div>
 
@@ -562,10 +521,6 @@
                     <tr class="claim-row"
                         data-status="@claim.Status"
                         data-date-group="@claim.DateGroup"
-                        data-claim-id="@claim.ClaimId"
-                        data-item="@claim.FoundItem"
-                        data-claimant="@claim.Claimant"
-                        data-notes="@claim.Notes"
                         data-search="@($"{claim.ClaimId} {claim.FoundItem} {claim.Claimant} {claim.ClaimDate} {claim.Status}".ToLowerInvariant())">
                         <td class="id-cell">@claim.ClaimId</td>
                         <td>@claim.FoundItem</td>
@@ -573,28 +528,13 @@
                         <td class="muted-cell">@claim.ClaimDate</td>
                         <td><span class="status-badge @badgeClass">@claim.Status</span></td>
                         <td>
-                            <button type="button" class="btn-verify" data-verify-claim="@claim.ClaimId">Verify</button>
+                            <a class="btn-verify" asp-page="/Staff/VerifyClaim" asp-route-claimId="@claim.ClaimId">Verify</a>
                         </td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-
-    <section id="verifyPanel" class="verify-panel" style="display: none;" aria-live="polite">
-        <div class="verify-header">
-            <h2 id="verifyHeading" class="verify-title">Verify Claim</h2>
-            <button type="button" id="closeVerifyPanel" class="btn-verify">Close</button>
-        </div>
-        <p id="verifyNotes" class="verify-notes"></p>
-
-        <form method="post" asp-page-handler="VerifyDecision" class="verify-actions">
-            <input type="hidden" name="claimId" id="verifyClaimIdInput" />
-            <button type="submit" name="decision" value="approve" class="btn-decision primary">Approve Claim</button>
-            <button type="submit" name="decision" value="review" class="btn-decision">Mark Under Review</button>
-            <button type="submit" name="decision" value="escalate" class="btn-decision">Escalate</button>
-        </form>
-    </section>
 </main>
 
 <script>
@@ -631,33 +571,4 @@
     claimSearch?.addEventListener("input", applyClaimFilters);
     statusFilter?.addEventListener("change", applyClaimFilters);
     dateFilter?.addEventListener("change", applyClaimFilters);
-
-    const verifyPanel = document.getElementById("verifyPanel");
-    const verifyHeading = document.getElementById("verifyHeading");
-    const verifyNotes = document.getElementById("verifyNotes");
-    const verifyClaimIdInput = document.getElementById("verifyClaimIdInput");
-    const closeVerifyPanel = document.getElementById("closeVerifyPanel");
-
-    document.querySelectorAll("[data-verify-claim]").forEach(btn => {
-        btn.addEventListener("click", function () {
-            const row = this.closest(".claim-row");
-            if (!row || !verifyPanel) return;
-
-            const id = row.dataset.claimId || "";
-            const item = row.dataset.item || "";
-            const claimant = row.dataset.claimant || "";
-            const notes = row.dataset.notes || "";
-
-            if (verifyHeading) verifyHeading.textContent = `Verify ${id} — ${item} (${claimant})`;
-            if (verifyNotes) verifyNotes.textContent = notes;
-            if (verifyClaimIdInput) verifyClaimIdInput.value = id;
-
-            verifyPanel.style.display = "block";
-            verifyPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-    });
-
-    closeVerifyPanel?.addEventListener("click", function () {
-        if (verifyPanel) verifyPanel.style.display = "none";
-    });
 </script>

@@ -1,0 +1,605 @@
+﻿@page
+@model Findit.Pages.Staff.UnclaimedItemsModel
+@{
+    ViewData["Title"] = "Unclaimed Items";
+}
+
+<style>
+    :root,
+    [data-theme="dark"] {
+        --bg-page: #07111e;
+        --bg-nav: #091627;
+        --bg-card: #0e1e33;
+        --bg-card-hover: #132742;
+        --bg-input: #091524;
+        --bg-pill-active: #173154;
+        --bg-table-head: #f3f5f8;
+        --text-table-head: #475569;
+        --border-subtle: rgba(148, 163, 184, 0.14);
+        --border-strong: rgba(148, 163, 184, 0.28);
+        --text-main: #f1f5f9;
+        --text-muted: #94a3b8;
+        --link-accent: #93c5fd;
+        --btn-ghost-bg: rgba(255, 255, 255, 0.04);
+        --btn-ghost-hover: rgba(255, 255, 255, 0.12);
+        --btn-solid-bg: #e2e8f0;
+        --btn-solid-hover: #ffffff;
+        --btn-solid-text: #0f172a;
+        --badge-storage-bg: rgba(56, 189, 248, 0.15);
+        --badge-storage-text: #7dd3fc;
+        --accent-blue: #2563eb;
+        --role-dot: #38bdf8;
+    }
+
+    [data-theme="light"] {
+        --bg-page: #f4f7fb;
+        --bg-nav: #ffffff;
+        --bg-card: #ffffff;
+        --bg-card-hover: #f8fafc;
+        --bg-input: #f8fafc;
+        --bg-pill-active: #e8eef8;
+        --bg-table-head: #eef2f6;
+        --text-table-head: #475569;
+        --border-subtle: rgba(15, 23, 42, 0.1);
+        --border-strong: rgba(15, 23, 42, 0.22);
+        --text-main: #0f172a;
+        --text-muted: #64748b;
+        --link-accent: #1d4ed8;
+        --btn-ghost-bg: #f8fafc;
+        --btn-ghost-hover: #eef2f6;
+        --btn-solid-bg: #0f172a;
+        --btn-solid-hover: #1e293b;
+        --btn-solid-text: #ffffff;
+        --badge-storage-bg: #e0f2fe;
+        --badge-storage-text: #0369a1;
+        --accent-blue: #2563eb;
+        --role-dot: #2563eb;
+    }
+
+    body > header,
+    body > footer {
+        display: none !important;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        background-color: var(--bg-page) !important;
+        color: var(--text-main) !important;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        min-height: 100vh;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container,
+    .container-fluid,
+    main,
+    main.pb-3 {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: transparent !important;
+    }
+
+    .findit-topnav {
+        background-color: var(--bg-nav);
+        border-bottom: 1px solid var(--border-subtle);
+        padding: 0.75rem 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        position: sticky;
+        top: 0;
+        z-index: 50;
+    }
+
+    .brand-group {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        text-decoration: none;
+    }
+
+    .brand-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--accent-blue);
+        color: #ffffff;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+    }
+
+    .brand-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1.1;
+    }
+
+    .brand-sub {
+        font-size: 0.62rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        font-weight: 600;
+    }
+
+    .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+    }
+
+    .nav-item-link {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.85rem;
+        font-weight: 500;
+        padding: 0.42rem 0.85rem;
+        border-radius: 8px;
+    }
+
+        .nav-item-link:hover {
+            color: var(--text-main);
+            background-color: var(--btn-ghost-hover);
+        }
+
+        .nav-item-link.active {
+            color: var(--text-main);
+            background-color: var(--bg-pill-active);
+        }
+
+    .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-muted);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+    }
+
+    [data-theme="dark"] .icon-moon,
+    [data-theme="light"] .icon-sun {
+        display: none;
+    }
+
+    .role-pill {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.38rem 0.85rem;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .role-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--role-dot);
+    }
+
+    .logout-btn {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-main);
+        font-size: 0.8rem;
+        font-weight: 500;
+        padding: 0.4rem 0.85rem;
+        border-radius: 8px;
+        text-decoration: none;
+    }
+
+    .page-shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 2rem 1.5rem 3.5rem;
+    }
+
+    .page-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 1.25rem;
+        color: var(--text-main);
+        letter-spacing: -0.015em;
+    }
+
+    .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+        align-items: center;
+    }
+
+    .filter-select {
+        background: var(--bg-card);
+        border: 1px solid var(--border-strong);
+        color: var(--text-main);
+        border-radius: 8px;
+        padding: 0.52rem 0.85rem;
+        font-size: 0.84rem;
+        min-width: 195px;
+        outline: none;
+    }
+
+        .filter-select:focus {
+            border-color: var(--accent-blue);
+        }
+
+    .btn-reset {
+        background: var(--btn-ghost-bg);
+        border: 1px solid var(--border-strong);
+        color: var(--text-muted);
+        border-radius: 8px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.82rem;
+        text-decoration: none;
+    }
+
+        .btn-reset:hover {
+            color: var(--text-main);
+            background: var(--btn-ghost-hover);
+        }
+
+    .notice-banner {
+        background: var(--bg-card);
+        border: 1px solid var(--border-strong);
+        color: var(--text-main);
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.2rem;
+    }
+
+    .error-banner {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.45);
+        color: #fca5a5;
+        padding: 0.75rem 1rem;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        margin-bottom: 1.2rem;
+    }
+
+    [data-theme="light"] .error-banner {
+        color: #991b1b;
+    }
+
+    .table-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        overflow-x: auto;
+        margin-bottom: 1.5rem;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .data-table thead {
+            background: var(--bg-table-head);
+            color: var(--text-table-head);
+        }
+
+        .data-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.05rem;
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: 0.82rem 1.05rem;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            border-top: 1px solid var(--border-subtle);
+            vertical-align: middle;
+        }
+
+        .data-table tbody tr:hover {
+            background: var(--bg-card-hover);
+        }
+
+    .id-cell {
+        color: var(--link-accent);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .muted-cell {
+        color: var(--text-muted) !important;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        background: var(--badge-storage-bg);
+        color: var(--badge-storage-text);
+    }
+
+    .action-group {
+        display: inline-flex;
+        gap: 0.45rem;
+        align-items: center;
+    }
+
+    .btn-action {
+        background: var(--btn-ghost-bg);
+        border: 1px solid var(--border-strong);
+        color: var(--text-main);
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 0.34rem 0.78rem;
+        border-radius: 7px;
+        cursor: pointer;
+    }
+
+        .btn-action:hover {
+            background: var(--btn-solid-bg);
+            color: var(--btn-solid-text);
+            border-color: transparent;
+        }
+
+    .history-panel {
+        background: var(--bg-card);
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+
+    .history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.85rem;
+    }
+
+    .history-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+    }
+</style>
+
+<script>
+    (function () {
+        const savedTheme = localStorage.getItem("findit-theme") || "dark";
+        document.documentElement.setAttribute("data-theme", savedTheme);
+    })();
+</script>
+
+<header class="findit-topnav">
+    <a class="brand-group" asp-page="/Staff/StaffHome">
+        <span class="brand-icon" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </span>
+        <span>
+            <div class="brand-title">FindIt</div>
+            <div class="brand-sub">Lost &amp; Found</div>
+        </span>
+    </a>
+
+    <nav class="nav-links" aria-label="Staff navigation">
+        <a class="nav-item-link" asp-page="/Staff/StaffHome">Home</a>
+        <a class="nav-item-link active" asp-page="/Staff/RecordRecievedItem">Storage</a>
+        <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
+        <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
+        <a class="nav-item-link" asp-page="/Staff/ScheduleRecordItem">Returns</a>
+    </nav>
+
+    <div class="nav-right">
+        <button type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+        </button>
+
+        <button type="button" id="themeToggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">
+            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+        </button>
+
+        <span class="role-pill">
+            <span class="role-dot"></span>
+            @Model.LoggedInStaff
+        </span>
+        <a class="logout-btn" asp-page="/Index">Logout</a>
+    </div>
+</header>
+
+<main class="page-shell">
+    <h1 class="page-title">Unclaimed items</h1>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="error-banner">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="notice-banner">@Model.StatusMessage</div>
+    }
+
+    <form method="get" class="filter-bar" id="filterForm">
+        <select asp-for="MinDays" class="filter-select" onchange="this.form.submit()">
+            <option value="30">Unclaimed for more than 30 days</option>
+            <option value="14">Unclaimed for more than 14 days</option>
+            <option value="60">Unclaimed for more than 60 days</option>
+            <option value="0">All stored items</option>
+        </select>
+
+        <select asp-for="CategoryId" class="filter-select" onchange="this.form.submit()">
+            <option value="">Category</option>
+            @foreach (var cat in Model.Categories)
+            {
+                <option value="@cat.CategoryId">@cat.Name</option>
+            }
+        </select>
+
+        <select asp-for="LocationId" class="filter-select" onchange="this.form.submit()">
+            <option value="">Storage location</option>
+            @foreach (var loc in Model.StorageLocations)
+            {
+                <option value="@loc.LocationId">@loc.Label</option>
+            }
+        </select>
+
+        <a asp-page="/Staff/UnclaimedItems" asp-route-MinDays="30" class="btn-reset">Reset</a>
+    </form>
+
+    <div class="table-panel">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Found ID</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Storage Location</th>
+                    <th>Stored On</th>
+                    <th>Days</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="muted-cell">No unclaimed items match the selected filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="id-cell">@item.FoundCode</td>
+                            <td>@item.ItemName</td>
+                            <td class="muted-cell">@item.CategoryName</td>
+                            <td class="muted-cell">@item.StorageLocation</td>
+                            <td class="muted-cell">@item.StoredOn.ToString("dd MMM yyyy")</td>
+                            <td>@item.DaysStored</td>
+                            <td><span class="status-badge">@item.Status</span></td>
+                            <td>
+                                <div class="action-group">
+                                    <a asp-page="/Staff/FoundReportHistory"
+                                       asp-route-foundId="@item.FoundId"
+                                       class="btn-action"
+                                       style="text-decoration:none;">History</a>
+
+                                    <form method="post" asp-page-handler="Archive" style="display:inline;">
+                                        <input type="hidden" name="foundId" value="@item.FoundId" />
+                                        <input type="hidden" name="MinDays" value="@Model.MinDays" />
+                                        @if (Model.CategoryId.HasValue)
+                                        {
+                                            <input type="hidden" name="CategoryId" value="@Model.CategoryId.Value" />
+                                        }
+                                        @if (Model.LocationId.HasValue)
+                                        {
+                                            <input type="hidden" name="LocationId" value="@Model.LocationId.Value" />
+                                        }
+                                        <button type="submit" class="btn-action">Archive</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.HistoryFoundId.HasValue)
+    {
+        <section class="history-panel" aria-label="Item history">
+            <div class="history-header">
+                <h2 class="history-title">History — FN-@Model.HistoryFoundId.Value.ToString("D4") (@Model.HistoryItemName)</h2>
+                <a asp-page="/Staff/UnclaimedItems"
+                   asp-route-MinDays="@Model.MinDays"
+                   asp-route-CategoryId="@Model.CategoryId"
+                   asp-route-LocationId="@Model.LocationId"
+                   class="btn-reset">Close</a>
+            </div>
+
+            @if (Model.HistoryEntries.Count == 0)
+            {
+                <p class="muted-cell" style="margin:0;">No storage, match, or claim history recorded for this item.</p>
+            }
+            else
+            {
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.HistoryEntries)
+                        {
+                            <tr>
+                                <td class="muted-cell">@entry.EventDate</td>
+                                <td><span class="status-badge">@entry.EventType</span></td>
+                                <td>@entry.Details</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+</main>
+
+<script>
+    document.getElementById("themeToggle")?.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("findit-theme", next);
+    });
+</script>
