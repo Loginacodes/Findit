@@ -1,0 +1,120 @@
+@page
+@model Findit.Pages.Claims.MatchesModel
+@{
+    ViewData["Title"] = "Matches";
+}
+
+<h3 class="fw-semibold mb-3">Matches</h3>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success py-2">@TempData["SuccessMessage"]</div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["ErrorMessage"]</div>
+}
+
+<!-- box create a match -->
+<form method="post" asp-page-handler="Create" class="simple-card mb-4">
+    <h6 class="fw-semibold mb-3">Create a match</h6>
+    <div class="row g-3 mb-3">
+        <div class="col-md-5">
+            <label class="field-label d-block">Lost Report</label>
+            <select asp-for="SelectedLostId" class="form-select form-select-sm">
+                <option value="0">-- Select lost report --</option>
+                @foreach (var lr in Model.LostReports)
+                {
+                    <option value="@lr.Id">@lr.Label</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="field-label d-block">Found Report</label>
+            <select asp-for="SelectedFoundId" class="form-select form-select-sm">
+                <option value="0">-- Select found report --</option>
+                @foreach (var fr in Model.FoundReports)
+                {
+                    <option value="@fr.Id">@fr.Label</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="field-label d-block">Match Date</label>
+            <input asp-for="MatchDate" type="date" class="form-control form-control-sm" />
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-3">
+        <button type="submit" class="btn btn-sm btn-secondary px-3">Create Match</button>
+        <span class="text-muted" style="font-size:12px;">Created matches start as suggested.</span>
+    </div>
+</form>
+
+<!-- filter tabs -->
+<div class="d-flex align-items-center gap-3 mb-3">
+    <h6 class="fw-semibold mb-0">All matches</h6>
+    <div class="btn-group">
+        <a asp-page="/Claims/Matches" asp-route-StatusFilter="all" class="tab-btn @(Model.StatusFilter == "all" ? "active" : "")">All</a>
+        <a asp-page="/Claims/Matches" asp-route-StatusFilter="suggested" class="tab-btn @(Model.StatusFilter == "suggested" ? "active" : "")">Suggested</a>
+        <a asp-page="/Claims/Matches" asp-route-StatusFilter="confirmed" class="tab-btn @(Model.StatusFilter == "confirmed" ? "active" : "")">Confirmed</a>
+        <a asp-page="/Claims/Matches" asp-route-StatusFilter="rejected" class="tab-btn @(Model.StatusFilter == "rejected" ? "active" : "")">Rejected</a>
+    </div>
+</div>
+
+<!-- gadwal kol el matches -->
+<div class="border rounded bg-white">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Lost ID</th>
+                <th>Lost Item</th>
+                <th>Found ID</th>
+                <th>Found Item</th>
+                <th>Match Date</th>
+                <th>Status</th>
+                <th style="width:170px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.AllMatches.Count == 0)
+            {
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No matches found.</td>
+                </tr>
+            }
+            else
+            {
+                @foreach (var m in Model.AllMatches)
+                {
+                    <tr>
+                        <td>LR-@m.LostId</td>
+                        <td>@m.LostItem</td>
+                        <td>FR-@m.FoundId</td>
+                        <td>@m.FoundItem</td>
+                        <td>@m.MatchDateText</td>
+                        <td><span class="status-pill status-@m.Status">@m.Status</span></td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <form method="post" asp-page-handler="UpdateStatus" class="d-inline">
+                                    <input type="hidden" name="lostId" value="@m.LostId" />
+                                    <input type="hidden" name="foundId" value="@m.FoundId" />
+                                    <input type="hidden" name="newStatus" value="confirmed" />
+                                    <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                    <button type="submit" class="btn btn-sm btn-secondary">Confirm</button>
+                                </form>
+                                <form method="post" asp-page-handler="UpdateStatus" class="d-inline">
+                                    <input type="hidden" name="lostId" value="@m.LostId" />
+                                    <input type="hidden" name="foundId" value="@m.FoundId" />
+                                    <input type="hidden" name="newStatus" value="rejected" />
+                                    <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Reject</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+        </tbody>
+    </table>
+</div>
