@@ -1,6 +1,8 @@
+using System.Data;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
-using Findit.Pages.Models;
+using Findit.Pages.Models; // TODO (on merge): switch to `using Findit.Data;`
 
 namespace Findit.Pages.Staff;
 
@@ -14,7 +16,7 @@ public class StaffHomeModel : PageModel
     }
 
     public string LoggedInStaff { get; set; } = "Staff Member";
-    public int StaffUserId { get; set; } = 1;
+    public int StaffUserId { get; set; }
 
     public int ItemsToStoreCount { get; set; }
     public int AssignedClaimsCount { get; set; }
@@ -26,14 +28,24 @@ public class StaffHomeModel : PageModel
 
     public string? ErrorMessage { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         try
         {
             using var con = new SqlConnection(_connectionString);
             con.Open();
 
-            LoadStaffName(con, StaffUserId);
+            if (!ResolveActiveStaff(con))
+            {
+                ErrorMessage = "No active Staff Member account was found.";
+                return Page();
+            }
+
             LoadKpis(con, StaffUserId);
             LoadAssignedClaims(con, StaffUserId);
             LoadItemsWaitingForStorage(con);
@@ -42,25 +54,32 @@ public class StaffHomeModel : PageModel
         {
             ErrorMessage = $"Database error loading dashboard: {ex.Message}";
         }
+
+        return Page();
     }
 
-    private void LoadStaffName(SqlConnection con, int staffUserId)
+    private bool ResolveActiveStaff(SqlConnection con)
     {
+        // TODO (on merge with Access.cs):
+        // Filter by `AND u.user_id = @staff_user_id` using StaffUserId from Access.GetUserId(HttpContext).
         const string sql = @"
-            SELECT u.name
+            SELECT TOP 1 u.user_id, u.name
             FROM dbo.users u
             INNER JOIN dbo.role r ON u.role_id = r.role_id
-            WHERE u.user_id = @staff_user_id
-              AND u.account_status = 'active'
-              AND r.role_name = 'Staff Member';";
+            WHERE u.account_status = 'active'
+              AND r.role_name = 'Staff Member'
+            ORDER BY u.user_id ASC;";
 
         using var cmd = new SqlCommand(sql, con);
-        cmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = staffUserId;
-        var name = cmd.ExecuteScalar()?.ToString();
-        if (!string.IsNullOrWhiteSpace(name))
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
         {
-            LoggedInStaff = name;
+            StaffUserId = Convert.ToInt32(reader["user_id"]);
+            LoggedInStaff = reader["name"]?.ToString() ?? "Staff Member";
+            return true;
         }
+
+        return false;
     }
 
     private void LoadKpis(SqlConnection con, int staffUserId)
@@ -79,21 +98,31 @@ public class StaffHomeModel : PageModel
 
                 (SELECT COUNT(*)
                  FROM dbo.item_return ir
+                 INNER JOIN dbo.claim c ON ir.claim_id = c.claim_id
+                 INNER JOIN dbo.found_report fr ON c.found_id = fr.found_id
                  WHERE ir.staff_user_id = @staff_user_id
-                   AND ir.return_date IS NULL) AS returns_scheduled,
+                   AND ir.return_date IS NULL
+                   AND c.claim_status = 'approved'
+                   AND fr.report_status <> 'returned') AS returns_scheduled,
 
                 (SELECT COUNT(*)
                  FROM dbo.found_report fr
+                 OUTER APPLY (
+                     SELECT MIN(sr.stored_on) AS stored_on
+                     FROM dbo.storage_record s
+                     WHERE s.found_id = fr.found_id
+                 ) sr
                  WHERE fr.report_status = 'in_storage'
                    AND NOT EXISTS (
                        SELECT 1
                        FROM dbo.claim cl
                        WHERE cl.found_id = fr.found_id
                          AND cl.claim_status IN ('pending', 'under_review', 'escalated', 'approved')
-                   )) AS unclaimed_items;";
+                   )
+                   AND DATEDIFF(day, COALESCE(sr.stored_on, CAST(fr.date_found AS DATETIME)), GETDATE()) > 30) AS unclaimed_items;";
 
         using var cmd = new SqlCommand(kpiSql, con);
-        cmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = staffUserId;
+        cmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = staffUserId;
 
         using var reader = cmd.ExecuteReader();
         if (reader.Read())
@@ -110,6 +139,7 @@ public class StaffHomeModel : PageModel
         const string sql = @"
             SELECT TOP 10
                 c.claim_id,
+                c.found_id,
                 fr.item_name,
                 u.name AS claimant_name,
                 c.claim_date,
@@ -118,10 +148,11 @@ public class StaffHomeModel : PageModel
             INNER JOIN dbo.found_report fr ON c.found_id = fr.found_id
             INNER JOIN dbo.users u ON c.claimant_user_id = u.user_id
             WHERE c.assigned_staff_id = @staff_user_id
+              AND c.claim_status IN ('pending', 'under_review', 'escalated')
             ORDER BY c.claim_date DESC, c.claim_id DESC;";
 
         using var cmd = new SqlCommand(sql, con);
-        cmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = staffUserId;
+        cmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = staffUserId;
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
@@ -130,6 +161,7 @@ public class StaffHomeModel : PageModel
             AssignedClaims.Add(new AssignedClaimRow(
                 ClaimId: claimId,
                 ClaimCode: $"CL-{claimId:D4}",
+                FoundId: Convert.ToInt32(reader["found_id"]),
                 ItemName: reader["item_name"]?.ToString() ?? "",
                 ClaimantName: reader["claimant_name"]?.ToString() ?? "",
                 ClaimDate: reader["claim_date"] is DateTime d ? d : DateTime.MinValue,
@@ -147,13 +179,14 @@ public class StaffHomeModel : PageModel
                 fr.date_found,
                 fr.report_status,
                 l.building,
+                l.floor,
                 l.room,
                 (SELECT TOP 1 img.image_url
                  FROM dbo.found_item_image img
                  WHERE img.found_id = fr.found_id
                  ORDER BY img.image_no ASC) AS image_url
             FROM dbo.found_report fr
-            INNER JOIN dbo.location l ON fr.location_id = l.location_id
+            LEFT JOIN dbo.location l ON fr.location_id = l.location_id
             WHERE fr.report_status = 'approved'
               AND NOT EXISTS (SELECT 1 FROM dbo.storage_record sr WHERE sr.found_id = fr.found_id)
             ORDER BY fr.date_found DESC, fr.found_id DESC;";
@@ -162,14 +195,16 @@ public class StaffHomeModel : PageModel
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
-            var building = reader["building"]?.ToString() ?? "";
-            var room = reader["room"]?.ToString() ?? "";
-            var locText = string.IsNullOrWhiteSpace(room) ? building : $"{building} · {room}";
+            var locText = FormatLocation(
+                reader["building"]?.ToString(),
+                reader["floor"]?.ToString(),
+                reader["room"]?.ToString()
+            );
 
             ItemsWaitingForStorage.Add(new PendingStorageRow(
                 FoundId: Convert.ToInt32(reader["found_id"]),
                 ItemName: reader["item_name"]?.ToString() ?? "",
-                LocationText: locText,
+                LocationText: string.IsNullOrWhiteSpace(locText) ? "Location not specified" : locText,
                 DateFound: reader["date_found"] is DateTime df ? df : DateTime.MinValue,
                 Status: reader["report_status"]?.ToString() ?? "approved",
                 ImageUrl: reader["image_url"]?.ToString()
@@ -177,9 +212,15 @@ public class StaffHomeModel : PageModel
         }
     }
 
+    private static string FormatLocation(string? building, string? floor, string? room)
+    {
+        return string.Join(" · ", new[] { building, floor, room }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
     public record AssignedClaimRow(
         int ClaimId,
         string ClaimCode,
+        int FoundId,
         string ItemName,
         string ClaimantName,
         DateTime ClaimDate,

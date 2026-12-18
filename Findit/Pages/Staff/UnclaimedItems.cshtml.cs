@@ -1,7 +1,8 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
-using Findit.Pages.Models;
+using Findit.Pages.Models; // TODO (on merge): switch to `using Findit.Data;`
 
 namespace Findit.Pages.Staff;
 
@@ -15,7 +16,7 @@ public class UnclaimedItemsModel : PageModel
     }
 
     public string LoggedInStaff { get; set; } = "Staff Member";
-    public int StaffUserId { get; set; } = 1;
+    public int StaffUserId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int MinDays { get; set; } = 30;
@@ -37,24 +38,51 @@ public class UnclaimedItemsModel : PageModel
     public string? StatusMessage { get; set; }
     public string? ErrorMessage { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
-        LoadPageData();
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
+        SafeLoadPageData();
+        return Page();
     }
 
     public IActionResult OnPostViewHistory(int foundId)
     {
-        LoadPageData();
-        LoadItemHistory(foundId);
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
+        SafeLoadPageData();
+        if (foundId > 0)
+        {
+            try
+            {
+                LoadItemHistory(foundId);
+            }
+            catch (SqlException ex)
+            {
+                ErrorMessage ??= $"Database error loading item history: {ex.Message}";
+            }
+        }
+
         return Page();
     }
 
     public IActionResult OnPostArchive(int foundId)
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         if (foundId <= 0)
         {
             ErrorMessage = "Invalid found item selected.";
-            LoadPageData();
+            SafeLoadPageData();
             return Page();
         }
 
@@ -63,10 +91,10 @@ public class UnclaimedItemsModel : PageModel
             using var con = new SqlConnection(_connectionString);
             con.Open();
 
-            if (!IsActiveStaff(con, StaffUserId))
+            if (!ResolveActiveStaff(con))
             {
                 ErrorMessage = "Only an active Staff Member can archive unclaimed items.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
@@ -75,10 +103,10 @@ public class UnclaimedItemsModel : PageModel
             const string checkSql = @"
                 SELECT fr.item_name, fr.report_status,
                        (SELECT COUNT(*)
-                        FROM dbo.claim c
+                        FROM dbo.claim c WITH (UPDLOCK, HOLDLOCK)
                         WHERE c.found_id = fr.found_id
                           AND c.claim_status IN ('pending', 'under_review', 'escalated', 'approved')) AS active_claims
-                FROM dbo.found_report fr
+                FROM dbo.found_report fr WITH (UPDLOCK, HOLDLOCK)
                 WHERE fr.found_id = @found_id;";
 
             string itemName;
@@ -87,13 +115,13 @@ public class UnclaimedItemsModel : PageModel
 
             using (var checkCmd = new SqlCommand(checkSql, con, tx))
             {
-                checkCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+                checkCmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
                 using var reader = checkCmd.ExecuteReader();
                 if (!reader.Read())
                 {
                     tx.Rollback();
                     ErrorMessage = $"Found report #{foundId} was not found.";
-                    LoadPageData();
+                    LoadPageData(con);
                     return Page();
                 }
 
@@ -106,7 +134,7 @@ public class UnclaimedItemsModel : PageModel
             {
                 tx.Rollback();
                 ErrorMessage = $"Found #{foundId} ({itemName}) has active or approved claims and cannot be archived.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
@@ -114,66 +142,91 @@ public class UnclaimedItemsModel : PageModel
             {
                 tx.Rollback();
                 ErrorMessage = $"Found #{foundId} ({itemName}) is currently '{status}' and cannot be archived from storage.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
             const string archiveSql = @"
                 UPDATE dbo.found_report
                 SET report_status = 'archived'
-                WHERE found_id = @found_id;";
+                WHERE found_id = @found_id
+                  AND report_status = 'in_storage'
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM dbo.claim cl
+                      WHERE cl.found_id = dbo.found_report.found_id
+                        AND cl.claim_status IN ('pending', 'under_review', 'escalated', 'approved')
+                  );";
 
             using (var updCmd = new SqlCommand(archiveSql, con, tx))
             {
-                updCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
-                updCmd.ExecuteNonQuery();
+                updCmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
+                if (updCmd.ExecuteNonQuery() != 1)
+                {
+                    tx.Rollback();
+                    ErrorMessage = $"Found #{foundId} ({itemName}) could not be archived because its status or claims changed.";
+                    LoadPageData(con);
+                    return Page();
+                }
             }
 
             tx.Commit();
             StatusMessage = $"Archived found item #{foundId} ({itemName}). Status set to 'archived'.";
+            LoadPageData(con);
         }
         catch (SqlException ex)
         {
             ErrorMessage = $"Database error: {ex.Message}";
+            SafeLoadPageData();
         }
 
-        LoadPageData();
         return Page();
     }
 
-    private bool IsActiveStaff(SqlConnection con, int userId)
+    private bool ResolveActiveStaff(SqlConnection con)
     {
+        // TODO (on merge with Access.cs):
+        // Filter by `AND u.user_id = @staff_user_id` using StaffUserId from Access.GetUserId(HttpContext).
         const string sql = @"
-            SELECT u.name
+            SELECT TOP 1 u.user_id, u.name
             FROM dbo.users u
             INNER JOIN dbo.role r ON u.role_id = r.role_id
-            WHERE u.user_id = @user_id
-              AND u.account_status = 'active'
-              AND r.role_name = 'Staff Member';";
+            WHERE u.account_status = 'active'
+              AND r.role_name = 'Staff Member'
+            ORDER BY u.user_id ASC;";
 
         using var cmd = new SqlCommand(sql, con);
-        cmd.Parameters.Add("@user_id", System.Data.SqlDbType.Int).Value = userId;
-        var name = cmd.ExecuteScalar()?.ToString();
-
-        if (!string.IsNullOrWhiteSpace(name))
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
         {
-            LoggedInStaff = name;
+            StaffUserId = Convert.ToInt32(reader["user_id"]);
+            LoggedInStaff = reader["name"]?.ToString() ?? "Staff Member";
             return true;
         }
 
         return false;
     }
 
-    private void LoadPageData()
+    private void SafeLoadPageData()
+    {
+        try
+        {
+            using var con = new SqlConnection(_connectionString);
+            con.Open();
+            ResolveActiveStaff(con);
+            LoadPageData(con);
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage ??= $"Database error loading unclaimed items: {ex.Message}";
+        }
+    }
+
+    private void LoadPageData(SqlConnection con)
     {
         Categories.Clear();
         StorageLocations.Clear();
         Items.Clear();
-
-        using var con = new SqlConnection(_connectionString);
-        con.Open();
-
-        IsActiveStaff(con, StaffUserId);
 
         const string catSql = "SELECT category_id, name FROM dbo.category ORDER BY name ASC;";
         using (var catCmd = new SqlCommand(catSql, con))
@@ -190,9 +243,16 @@ public class UnclaimedItemsModel : PageModel
 
         const string locSql = @"
             SELECT DISTINCT l.location_id, l.building, l.floor, l.room
-            FROM dbo.storage_record sr
-            INNER JOIN dbo.location l ON sr.location_id = l.location_id
-            ORDER BY l.building ASC, l.room ASC;";
+            FROM dbo.found_report fr
+            OUTER APPLY (
+                SELECT TOP 1 s.location_id
+                FROM dbo.storage_record s
+                WHERE s.found_id = fr.found_id
+                ORDER BY s.stored_on DESC, s.storage_id DESC
+            ) sr
+            INNER JOIN dbo.location l ON COALESCE(sr.location_id, fr.location_id) = l.location_id
+            WHERE fr.report_status = 'in_storage'
+            ORDER BY l.building ASC, l.floor ASC, l.room ASC;";
 
         using (var locCmd = new SqlCommand(locSql, con))
         using (var locReader = locCmd.ExecuteReader())
@@ -200,9 +260,11 @@ public class UnclaimedItemsModel : PageModel
             while (locReader.Read())
             {
                 var id = Convert.ToInt32(locReader["location_id"]);
-                var building = locReader["building"]?.ToString() ?? "";
-                var room = locReader["room"]?.ToString() ?? "";
-                var label = string.IsNullOrWhiteSpace(room) ? building : $"{building} · {room}";
+                var label = FormatLocation(
+                    locReader["building"]?.ToString(),
+                    locReader["floor"]?.ToString(),
+                    locReader["room"]?.ToString()
+                );
                 StorageLocations.Add(new LocationOption(id, label));
             }
         }
@@ -216,8 +278,8 @@ public class UnclaimedItemsModel : PageModel
                 l.building,
                 l.floor,
                 l.room,
-                sr.stored_on,
-                DATEDIFF(day, sr.stored_on, GETDATE()) AS days_stored,
+                COALESCE(sr.stored_on, CAST(fr.date_found AS DATETIME)) AS stored_on,
+                DATEDIFF(day, COALESCE(sr.stored_on, CAST(fr.date_found AS DATETIME)), GETDATE()) AS days_stored,
                 fr.report_status
             FROM dbo.found_report fr
             INNER JOIN dbo.category c ON fr.category_id = c.category_id
@@ -242,19 +304,19 @@ public class UnclaimedItemsModel : PageModel
 
         using (var cmd = new SqlCommand(itemsSql, con))
         {
-            cmd.Parameters.Add("@min_days", System.Data.SqlDbType.Int).Value = MinDays;
-            cmd.Parameters.Add("@category_id", System.Data.SqlDbType.Int).Value = (object?)CategoryId ?? DBNull.Value;
-            cmd.Parameters.Add("@location_id", System.Data.SqlDbType.Int).Value = (object?)LocationId ?? DBNull.Value;
+            cmd.Parameters.Add("@min_days", SqlDbType.Int).Value = MinDays;
+            cmd.Parameters.Add("@category_id", SqlDbType.Int).Value = (object?)CategoryId ?? DBNull.Value;
+            cmd.Parameters.Add("@location_id", SqlDbType.Int).Value = (object?)LocationId ?? DBNull.Value;
 
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
                 var foundId = Convert.ToInt32(reader["found_id"]);
-                var itemName = reader["item_name"]?.ToString() ?? "";
-                var categoryName = reader["category_name"]?.ToString() ?? "";
-                var building = reader["building"]?.ToString() ?? "";
-                var room = reader["room"]?.ToString() ?? "";
-                var locLabel = string.IsNullOrWhiteSpace(room) ? building : $"{building} · {room}";
+                var locLabel = FormatLocation(
+                    reader["building"]?.ToString(),
+                    reader["floor"]?.ToString(),
+                    reader["room"]?.ToString()
+                );
 
                 DateTime storedOn = reader["stored_on"] is DateTime s ? s : DateTime.Now;
                 int daysStored = reader["days_stored"] != DBNull.Value
@@ -264,8 +326,8 @@ public class UnclaimedItemsModel : PageModel
                 Items.Add(new UnclaimedItemRow(
                     FoundId: foundId,
                     FoundCode: $"FN-{foundId:D4}",
-                    ItemName: itemName,
-                    CategoryName: categoryName,
+                    ItemName: reader["item_name"]?.ToString() ?? "",
+                    CategoryName: reader["category_name"]?.ToString() ?? "",
                     StorageLocation: locLabel,
                     StoredOn: storedOn,
                     DaysStored: daysStored,
@@ -286,14 +348,14 @@ public class UnclaimedItemsModel : PageModel
         const string nameSql = "SELECT item_name FROM dbo.found_report WHERE found_id = @found_id;";
         using (var nameCmd = new SqlCommand(nameSql, con))
         {
-            nameCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            nameCmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             HistoryItemName = nameCmd.ExecuteScalar()?.ToString() ?? $"Found #{foundId}";
         }
 
         const string histSql = @"
             SELECT sr.stored_on AS event_date,
                    'Storage' AS event_type,
-                   CONCAT('Stored at ', l.building, COALESCE(' · ' + l.room, ''), ' by ', u.name) AS details
+                   CONCAT('Stored at ', l.building, COALESCE(' · ' + NULLIF(l.floor, ''), ''), COALESCE(' · ' + NULLIF(l.room, ''), ''), ' by ', u.name) AS details
             FROM dbo.storage_record sr
             INNER JOIN dbo.location l ON sr.location_id = l.location_id
             INNER JOIN dbo.users u ON sr.staff_user_id = u.user_id
@@ -320,7 +382,7 @@ public class UnclaimedItemsModel : PageModel
             ORDER BY event_date DESC;";
 
         using var cmd = new SqlCommand(histSql, con);
-        cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+        cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
         using var reader = cmd.ExecuteReader();
         while (reader.Read())
         {
@@ -331,6 +393,11 @@ public class UnclaimedItemsModel : PageModel
                 Details: reader["details"]?.ToString() ?? ""
             ));
         }
+    }
+
+    private static string FormatLocation(string? building, string? floor, string? room)
+    {
+        return string.Join(" · ", new[] { building, floor, room }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     public record CategoryOption(int CategoryId, string Name);

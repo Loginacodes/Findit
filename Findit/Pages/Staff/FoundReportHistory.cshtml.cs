@@ -1,7 +1,8 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
-using Findit.Pages.Models;
+using Findit.Pages.Models; // TODO (on merge): switch to `using Findit.Data;`
 
 namespace Findit.Pages.Staff;
 
@@ -15,7 +16,7 @@ public class FoundReportHistoryModel : PageModel
     }
 
     public string LoggedInStaff { get; set; } = "Staff Member";
-    public int StaffUserId { get; set; } = 1;
+    public int StaffUserId { get; set; }
 
     [BindProperty(SupportsGet = true)]
     public int FoundId { get; set; }
@@ -29,41 +30,64 @@ public class FoundReportHistoryModel : PageModel
 
     public string? ErrorMessage { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         if (FoundId <= 0)
         {
             ErrorMessage = "No found report ID was specified.";
-            LoadStaffOnly();
-            return;
+            SafeLoadStaffOnly();
+            return Page();
         }
 
-        LoadHistoryData(FoundId);
+        try
+        {
+            LoadHistoryData(FoundId);
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage = $"Database error loading report history: {ex.Message}";
+        }
+
+        return Page();
     }
 
-    private void LoadStaffOnly()
+    private void SafeLoadStaffOnly()
     {
-        using var con = new SqlConnection(_connectionString);
-        con.Open();
-        LoadActiveStaffName(con, StaffUserId);
+        try
+        {
+            using var con = new SqlConnection(_connectionString);
+            con.Open();
+            ResolveActiveStaff(con);
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage ??= $"Database error: {ex.Message}";
+        }
     }
 
-    private void LoadActiveStaffName(SqlConnection con, int userId)
+    private void ResolveActiveStaff(SqlConnection con)
     {
+        // TODO (on merge with Access.cs):
+        // Filter by `AND u.user_id = @staff_user_id` using StaffUserId from Access.GetUserId(HttpContext).
         const string sql = @"
-            SELECT u.name
+            SELECT TOP 1 u.user_id, u.name
             FROM dbo.users u
             INNER JOIN dbo.role r ON u.role_id = r.role_id
-            WHERE u.user_id = @user_id
-              AND u.account_status = 'active'
-              AND r.role_name = 'Staff Member';";
+            WHERE u.account_status = 'active'
+              AND r.role_name = 'Staff Member'
+            ORDER BY u.user_id ASC;";
 
         using var cmd = new SqlCommand(sql, con);
-        cmd.Parameters.Add("@user_id", System.Data.SqlDbType.Int).Value = userId;
-        var name = cmd.ExecuteScalar()?.ToString();
-        if (!string.IsNullOrWhiteSpace(name))
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
         {
-            LoggedInStaff = name;
+            StaffUserId = Convert.ToInt32(reader["user_id"]);
+            LoggedInStaff = reader["name"]?.ToString() ?? "Staff Member";
         }
     }
 
@@ -71,7 +95,7 @@ public class FoundReportHistoryModel : PageModel
     {
         using var con = new SqlConnection(_connectionString);
         con.Open();
-        LoadActiveStaffName(con, StaffUserId);
+        ResolveActiveStaff(con);
 
         const string reportSql = @"
             SELECT
@@ -90,13 +114,13 @@ public class FoundReportHistoryModel : PageModel
                  WHERE img.found_id = fr.found_id
                  ORDER BY img.image_no ASC) AS image_url
             FROM dbo.found_report fr
-            INNER JOIN dbo.category c ON fr.category_id = c.category_id
-            INNER JOIN dbo.location l ON fr.location_id = l.location_id
+            LEFT JOIN dbo.category c ON fr.category_id = c.category_id
+            LEFT JOIN dbo.location l ON fr.location_id = l.location_id
             WHERE fr.found_id = @found_id;";
 
         using (var cmd = new SqlCommand(reportSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             if (!reader.Read())
             {
@@ -104,22 +128,23 @@ public class FoundReportHistoryModel : PageModel
                 return;
             }
 
-            var building = reader["building"]?.ToString() ?? "";
-            var floor = reader["floor"]?.ToString() ?? "";
-            var room = reader["room"]?.ToString() ?? "";
-            var locParts = new[] { building, string.IsNullOrWhiteSpace(floor) ? null : $"Floor {floor}", room }
-                .Where(x => !string.IsNullOrWhiteSpace(x));
+            var id = Convert.ToInt32(reader["found_id"]);
+            var loc = FormatLocation(
+                reader["building"]?.ToString(),
+                reader["floor"]?.ToString(),
+                reader["room"]?.ToString()
+            );
 
             Report = new FoundReportSummary(
-                FoundId: Convert.ToInt32(reader["found_id"]),
-                FoundCode: $"FN-{Convert.ToInt32(reader["found_id"]):D4}",
+                FoundId: id,
+                FoundCode: $"FN-{id:D4}",
                 ItemName: reader["item_name"]?.ToString() ?? "",
                 Description: reader["description"]?.ToString() ?? "",
                 Color: reader["color"]?.ToString() ?? "",
                 DateFound: reader["date_found"] is DateTime df ? df : DateTime.MinValue,
                 ReportStatus: reader["report_status"]?.ToString() ?? "",
-                CategoryName: reader["category_name"]?.ToString() ?? "",
-                FoundLocation: string.Join(" · ", locParts),
+                CategoryName: reader["category_name"]?.ToString() ?? "Uncategorized",
+                FoundLocation: string.IsNullOrWhiteSpace(loc) ? "Location not specified" : loc,
                 ImageUrl: reader["image_url"]?.ToString()
             );
         }
@@ -133,24 +158,28 @@ public class FoundReportHistoryModel : PageModel
                 sr.stored_on,
                 u.name AS staff_name
             FROM dbo.storage_record sr
-            INNER JOIN dbo.location l ON sr.location_id = l.location_id
-            INNER JOIN dbo.users u ON sr.staff_user_id = u.user_id
+            LEFT JOIN dbo.location l ON sr.location_id = l.location_id
+            LEFT JOIN dbo.users u ON sr.staff_user_id = u.user_id
             WHERE sr.found_id = @found_id
             ORDER BY sr.stored_on DESC, sr.storage_id DESC;";
 
         using (var cmd = new SqlCommand(storageSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
-                var b = reader["building"]?.ToString() ?? "";
-                var r = reader["room"]?.ToString() ?? "";
+                var loc = FormatLocation(
+                    reader["building"]?.ToString(),
+                    reader["floor"]?.ToString(),
+                    reader["room"]?.ToString()
+                );
+
                 StorageRecords.Add(new StorageRecordRow(
                     StorageId: Convert.ToInt32(reader["storage_id"]),
-                    Location: string.IsNullOrWhiteSpace(r) ? b : $"{b} · {r}",
+                    Location: string.IsNullOrWhiteSpace(loc) ? "—" : loc,
                     StoredOn: reader["stored_on"] is DateTime s ? s : DateTime.MinValue,
-                    StaffName: reader["staff_name"]?.ToString() ?? ""
+                    StaffName: reader["staff_name"]?.ToString() ?? "—"
                 ));
             }
         }
@@ -162,19 +191,21 @@ public class FoundReportHistoryModel : PageModel
                 c.claim_date,
                 c.claim_status
             FROM dbo.claim c
-            INNER JOIN dbo.users u ON c.claimant_user_id = u.user_id
+            LEFT JOIN dbo.users u ON c.claimant_user_id = u.user_id
             WHERE c.found_id = @found_id
             ORDER BY c.claim_date DESC, c.claim_id DESC;";
 
         using (var cmd = new SqlCommand(claimsSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var claimId = Convert.ToInt32(reader["claim_id"]);
                 Claims.Add(new ClaimRow(
-                    ClaimId: Convert.ToInt32(reader["claim_id"]),
-                    ClaimantName: reader["claimant_name"]?.ToString() ?? "",
+                    ClaimId: claimId,
+                    ClaimCode: $"CL-{claimId:D4}",
+                    ClaimantName: reader["claimant_name"]?.ToString() ?? "—",
                     ClaimDate: reader["claim_date"] is DateTime cd ? cd : DateTime.MinValue,
                     Status: reader["claim_status"]?.ToString() ?? ""
                 ));
@@ -189,19 +220,21 @@ public class FoundReportHistoryModel : PageModel
                 vr.notes
             FROM dbo.verification_record vr
             INNER JOIN dbo.claim c ON vr.claim_id = c.claim_id
-            INNER JOIN dbo.users u ON vr.staff_user_id = u.user_id
+            LEFT JOIN dbo.users u ON vr.staff_user_id = u.user_id
             WHERE c.found_id = @found_id
             ORDER BY vr.verification_id DESC;";
 
         using (var cmd = new SqlCommand(verSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var claimId = Convert.ToInt32(reader["claim_id"]);
                 VerificationRecords.Add(new VerificationRecordRow(
-                    ClaimId: Convert.ToInt32(reader["claim_id"]),
-                    StaffName: reader["staff_name"]?.ToString() ?? "",
+                    ClaimId: claimId,
+                    ClaimCode: $"CL-{claimId:D4}",
+                    StaffName: reader["staff_name"]?.ToString() ?? "—",
                     Result: reader["result"]?.ToString() ?? "",
                     Notes: reader["notes"]?.ToString() ?? ""
                 ));
@@ -213,24 +246,28 @@ public class FoundReportHistoryModel : PageModel
                 ar.claim_id,
                 u.name AS admin_name,
                 ar.decision,
-                ar.review_date
+                ar.review_date,
+                ar.notes
             FROM dbo.admin_review ar
             INNER JOIN dbo.claim c ON ar.claim_id = c.claim_id
-            INNER JOIN dbo.users u ON ar.admin_user_id = u.user_id
+            LEFT JOIN dbo.users u ON ar.admin_user_id = u.user_id
             WHERE c.found_id = @found_id
             ORDER BY ar.review_date DESC, ar.admin_review_id DESC;";
 
         using (var cmd = new SqlCommand(adminSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var claimId = Convert.ToInt32(reader["claim_id"]);
                 AdminReviews.Add(new AdminReviewRow(
-                    ClaimId: Convert.ToInt32(reader["claim_id"]),
-                    AdminName: reader["admin_name"]?.ToString() ?? "",
+                    ClaimId: claimId,
+                    ClaimCode: $"CL-{claimId:D4}",
+                    AdminName: reader["admin_name"]?.ToString() ?? "—",
                     Decision: reader["decision"]?.ToString() ?? "",
-                    ReviewDate: reader["review_date"] is DateTime rd ? rd : DateTime.MinValue
+                    ReviewDate: reader["review_date"] is DateTime rd ? rd : DateTime.MinValue,
+                    Notes: reader["notes"]?.ToString() ?? ""
                 ));
             }
         }
@@ -246,28 +283,35 @@ public class FoundReportHistoryModel : PageModel
                 stf.name AS staff_name
             FROM dbo.item_return ir
             INNER JOIN dbo.claim c ON ir.claim_id = c.claim_id
-            INNER JOIN dbo.users rec ON ir.recipient_user_id = rec.user_id
-            INNER JOIN dbo.users stf ON ir.staff_user_id = stf.user_id
+            LEFT JOIN dbo.users rec ON ir.recipient_user_id = rec.user_id
+            LEFT JOIN dbo.users stf ON ir.staff_user_id = stf.user_id
             WHERE c.found_id = @found_id
             ORDER BY ir.return_id DESC;";
 
         using (var cmd = new SqlCommand(returnSql, con))
         {
-            cmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
+            cmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
             {
+                var claimId = Convert.ToInt32(reader["claim_id"]);
                 ItemReturns.Add(new ItemReturnRow(
                     ReturnId: Convert.ToInt32(reader["return_id"]),
-                    ClaimId: Convert.ToInt32(reader["claim_id"]),
+                    ClaimId: claimId,
+                    ClaimCode: $"CL-{claimId:D4}",
                     ScheduledCollection: reader["scheduled_collection_date"] is DateTime sc ? sc : null,
                     CollectionLocation: reader["collection_location"]?.ToString() ?? "",
                     ReturnDate: reader["return_date"] is DateTime rdt ? rdt : null,
-                    RecipientName: reader["recipient_name"]?.ToString() ?? "",
-                    StaffName: reader["staff_name"]?.ToString() ?? ""
+                    RecipientName: reader["recipient_name"]?.ToString() ?? "—",
+                    StaffName: reader["staff_name"]?.ToString() ?? "—"
                 ));
             }
         }
+    }
+
+    private static string FormatLocation(string? building, string? floor, string? room)
+    {
+        return string.Join(" · ", new[] { building, floor, room }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     public record FoundReportSummary(
@@ -284,12 +328,13 @@ public class FoundReportHistoryModel : PageModel
     );
 
     public record StorageRecordRow(int StorageId, string Location, DateTime StoredOn, string StaffName);
-    public record ClaimRow(int ClaimId, string ClaimantName, DateTime ClaimDate, string Status);
-    public record VerificationRecordRow(int ClaimId, string StaffName, string Result, string Notes);
-    public record AdminReviewRow(int ClaimId, string AdminName, string Decision, DateTime ReviewDate);
+    public record ClaimRow(int ClaimId, string ClaimCode, string ClaimantName, DateTime ClaimDate, string Status);
+    public record VerificationRecordRow(int ClaimId, string ClaimCode, string StaffName, string Result, string Notes);
+    public record AdminReviewRow(int ClaimId, string ClaimCode, string AdminName, string Decision, DateTime ReviewDate, string Notes);
     public record ItemReturnRow(
         int ReturnId,
         int ClaimId,
+        string ClaimCode,
         DateTime? ScheduledCollection,
         string CollectionLocation,
         DateTime? ReturnDate,

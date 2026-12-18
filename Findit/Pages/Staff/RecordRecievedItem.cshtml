@@ -2,581 +2,399 @@
 @model Findit.Pages.Staff.RecordRecievedItemModel
 @{
     ViewData["Title"] = "Record Received Item";
+    // Confirm exact keys/values against Pages/Shared/_Layout.cshtml when merging
+    ViewData["Active"] = "Receive";
+    ViewData["Role"] = "Staff";
+
+    var selectedReport = Model.EligibleReports.FirstOrDefault(r => r.FoundId == Model.SelectedFoundId);
+    var isSelectedRelocation = string.Equals(selectedReport?.Status, "in_storage", StringComparison.OrdinalIgnoreCase);
 }
 
 <style>
-    :root,
+    :root {
+        --rr-bg: #f4f7fb;
+        --rr-card: #ffffff;
+        --rr-hover: #f8fafc;
+        --rr-input: #f8fafc;
+        --rr-selected: #e8eef8;
+        --rr-head: #eef2f6;
+        --rr-head-text: #475569;
+        --rr-border: rgba(15, 23, 42, 0.1);
+        --rr-border-strong: rgba(15, 23, 42, 0.22);
+        --rr-text: #0f172a;
+        --rr-muted: #64748b;
+        --rr-link: #1d4ed8;
+        --rr-btn-bg: #0f172a;
+        --rr-btn-hover: #1e293b;
+        --rr-btn-text: #ffffff;
+        --rr-init-bg: #dcfce7;
+        --rr-init-text: #166534;
+        --rr-reloc-bg: #dbeafe;
+        --rr-reloc-text: #1e40af;
+        --rr-ok-bg: #dcfce7;
+        --rr-ok-border: #16a34a;
+        --rr-ok-text: #166534;
+        --rr-err-bg: #fee2e2;
+        --rr-err-border: #dc2626;
+        --rr-err-text: #991b1b;
+    }
+
     [data-theme="dark"] {
-        --bg-page: #07111e;
-        --bg-nav: #091627;
-        --bg-card: #0e1e33;
-        --bg-card-hover: #132742;
-        --bg-input: #091524;
-        --bg-pill-active: #173154;
-        --bg-table-head: #f3f5f8;
-        --text-table-head: #475569;
-        --border-subtle: rgba(148, 163, 184, 0.14);
-        --border-strong: rgba(148, 163, 184, 0.28);
-        --text-main: #f1f5f9;
-        --text-muted: #94a3b8;
-        --link-accent: #93c5fd;
-        --btn-ghost-bg: rgba(255, 255, 255, 0.04);
-        --btn-ghost-hover: rgba(255, 255, 255, 0.1);
-        --btn-solid-bg: #e2e8f0;
-        --btn-solid-hover: #ffffff;
-        --btn-solid-text: #0f172a;
-        --badge-approved-bg: #e2e8f0;
-        --badge-approved-text: #0f172a;
-        --accent-blue: #2563eb;
-        --role-dot: #38bdf8;
+        --rr-bg: #07111e;
+        --rr-card: #0e1e33;
+        --rr-hover: #132742;
+        --rr-input: #091524;
+        --rr-selected: #173154;
+        --rr-head: #152842;
+        --rr-head-text: #cbd5e1;
+        --rr-border: rgba(148, 163, 184, 0.16);
+        --rr-border-strong: rgba(148, 163, 184, 0.3);
+        --rr-text: #f1f5f9;
+        --rr-muted: #94a3b8;
+        --rr-link: #93c5fd;
+        --rr-btn-bg: #e2e8f0;
+        --rr-btn-hover: #ffffff;
+        --rr-btn-text: #0f172a;
+        --rr-init-bg: rgba(34, 197, 94, 0.18);
+        --rr-init-text: #86efac;
+        --rr-reloc-bg: rgba(59, 130, 246, 0.2);
+        --rr-reloc-text: #93c5fd;
+        --rr-ok-bg: rgba(34, 197, 94, 0.16);
+        --rr-ok-border: rgba(34, 197, 94, 0.45);
+        --rr-ok-text: #86efac;
+        --rr-err-bg: rgba(239, 68, 68, 0.16);
+        --rr-err-border: rgba(239, 68, 68, 0.45);
+        --rr-err-text: #fca5a5;
     }
 
-    [data-theme="light"] {
-        --bg-page: #f4f7fb;
-        --bg-nav: #ffffff;
-        --bg-card: #ffffff;
-        --bg-card-hover: #f8fafc;
-        --bg-input: #f8fafc;
-        --bg-pill-active: #e8eef8;
-        --bg-table-head: #eef2f6;
-        --text-table-head: #475569;
-        --border-subtle: rgba(15, 23, 42, 0.1);
-        --border-strong: rgba(15, 23, 42, 0.22);
-        --text-main: #0f172a;
-        --text-muted: #64748b;
-        --link-accent: #1d4ed8;
-        --btn-ghost-bg: #f8fafc;
-        --btn-ghost-hover: #eef2f6;
-        --btn-solid-bg: #0f172a;
-        --btn-solid-hover: #1e293b;
-        --btn-solid-text: #ffffff;
-        --badge-approved-bg: #dcfce7;
-        --badge-approved-text: #166534;
-        --accent-blue: #2563eb;
-        --role-dot: #2563eb;
-    }
-
-    body > header,
-    body > footer {
-        display: none !important;
-    }
-
-    html, body {
-        margin: 0;
-        padding: 0;
-        background-color: var(--bg-page) !important;
-        color: var(--text-main) !important;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        min-height: 100vh;
-        transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .container,
-    .container-fluid,
-    main,
-    main.pb-3 {
-        max-width: 100% !important;
-        width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: transparent !important;
-    }
-
-    .findit-topnav {
-        background-color: var(--bg-nav);
-        border-bottom: 1px solid var(--border-subtle);
-        padding: 0.75rem 2rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1.5rem;
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .brand-group {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-        text-decoration: none;
-    }
-
-    .brand-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        background: var(--accent-blue);
-        color: #ffffff;
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
-    }
-
-    .brand-title {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--text-main);
-        line-height: 1.1;
-    }
-
-    .brand-sub {
-        font-size: 0.62rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-        font-weight: 600;
-    }
-
-    .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        flex-wrap: wrap;
-    }
-
-    .nav-item-link {
-        color: var(--text-muted);
-        text-decoration: none;
-        font-size: 0.85rem;
-        font-weight: 500;
-        padding: 0.42rem 0.85rem;
-        border-radius: 8px;
-        transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-        .nav-item-link:hover {
-            color: var(--text-main);
-            background-color: var(--btn-ghost-hover);
-        }
-
-        .nav-item-link.active {
-            color: var(--text-main);
-            background-color: var(--bg-pill-active);
-        }
-
-    .nav-right {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-    }
-
-    .icon-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-muted);
-        display: grid;
-        place-items: center;
-        cursor: pointer;
-    }
-
-        .icon-btn:hover {
-            color: var(--text-main);
-            border-color: var(--border-strong);
-        }
-
-    [data-theme="dark"] .icon-moon,
-    [data-theme="light"] .icon-sun {
-        display: none;
-    }
-
-    .role-pill {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-main);
-        font-size: 0.8rem;
-        font-weight: 500;
-        padding: 0.38rem 0.85rem;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .role-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--role-dot);
-    }
-
-    .logout-btn {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-main);
-        font-size: 0.8rem;
-        font-weight: 500;
-        padding: 0.4rem 0.85rem;
-        border-radius: 8px;
-        text-decoration: none;
-    }
-
-        .logout-btn:hover {
-            background: var(--bg-card-hover);
-            border-color: var(--border-strong);
-        }
-
-    .page-shell {
+    .rr-shell {
         max-width: 1220px;
         margin: 0 auto;
-        padding: 2rem 1.5rem 3.5rem;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--rr-text);
     }
 
-    .page-title {
+    .rr-title {
         font-size: 1.75rem;
         font-weight: 700;
+        margin: 0 0 0.25rem;
+        color: var(--rr-text);
+    }
+
+    .rr-subtitle {
         margin: 0 0 1.35rem;
-        color: var(--text-main);
-        letter-spacing: -0.015em;
+        font-size: 0.9rem;
+        color: var(--rr-muted);
     }
 
-    .notice-banner {
-        background: var(--bg-card);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
-        padding: 0.75rem 1rem;
+    .rr-banner {
         border-radius: 10px;
-        font-size: 0.85rem;
-        margin-bottom: 1.35rem;
+        padding: 0.78rem 1rem;
+        font-size: 0.86rem;
+        margin-bottom: 1.2rem;
+        border: 1px solid transparent;
     }
 
-    .error-banner {
-        background: rgba(239, 68, 68, 0.12);
-        border: 1px solid rgba(239, 68, 68, 0.45);
-        color: #fca5a5;
-        padding: 0.75rem 1rem;
-        border-radius: 10px;
-        font-size: 0.85rem;
-        margin-bottom: 1.35rem;
+    .rr-banner-ok {
+        background: var(--rr-ok-bg);
+        border-color: var(--rr-ok-border);
+        color: var(--rr-ok-text);
     }
 
-    [data-theme="light"] .error-banner {
-        color: #991b1b;
+    .rr-banner-err {
+        background: var(--rr-err-bg);
+        border-color: var(--rr-err-border);
+        color: var(--rr-err-text);
     }
 
-    .split-grid {
+    .rr-split-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.25rem;
         margin-bottom: 2.25rem;
     }
 
-    .panel-card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
+    .rr-card {
+        background: var(--rr-card);
+        border: 1px solid var(--rr-border);
         border-radius: 12px;
         padding: 1.35rem;
-        transition: background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .panel-heading {
+    .rr-heading {
         font-size: 1rem;
         font-weight: 600;
-        color: var(--text-main);
-        margin: 0 0 1rem;
+        margin: 0 0 0.95rem;
+        color: var(--rr-text);
     }
 
-    .field-label {
+    .rr-label {
         display: block;
         font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        color: var(--text-muted);
+        color: var(--rr-muted);
         margin-bottom: 0.4rem;
     }
 
-    .form-control-custom {
+    .rr-input {
         width: 100%;
         box-sizing: border-box;
-        background: var(--bg-input);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
+        background: var(--rr-input);
+        border: 1px solid var(--rr-border-strong);
+        color: var(--rr-text);
         border-radius: 8px;
         padding: 0.55rem 0.8rem;
         font-size: 0.86rem;
-        outline: none;
     }
 
-        .form-control-custom:focus {
-            border-color: var(--accent-blue);
+        .rr-input:focus {
+            outline: none;
+            border-color: #2563eb;
         }
 
-        .form-control-custom[readonly] {
-            opacity: 0.78;
-            cursor: default;
+        .rr-input[readonly] {
+            opacity: 0.8;
         }
 
-    .search-wrap {
-        margin-bottom: 0.9rem;
-    }
-
-    .form-group-gap {
+    .rr-gap {
         margin-bottom: 0.95rem;
     }
 
-    .form-row-2 {
+    .rr-row-2 {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0.85rem;
         margin-bottom: 0.65rem;
     }
 
-    .helper-note {
-        font-size: 0.78rem;
-        color: var(--text-muted);
-        margin: 0.25rem 0 1.1rem;
+    .rr-helper {
+        font-size: 0.8rem;
+        color: var(--rr-muted);
+        margin: 0.25rem 0 1rem;
     }
 
-    .btn-submit-full {
+    .rr-btn {
         width: 100%;
-        background: var(--btn-solid-bg);
-        color: var(--btn-solid-text);
+        background: var(--rr-btn-bg);
+        color: var(--rr-btn-text);
         border: none;
         border-radius: 8px;
         padding: 0.65rem 1rem;
         font-size: 0.88rem;
         font-weight: 600;
         cursor: pointer;
-        transition: background-color 0.15s ease;
     }
 
-        .btn-submit-full:hover {
-            background: var(--btn-solid-hover);
+        .rr-btn:hover:not(:disabled) {
+            background: var(--rr-btn-hover);
         }
 
-    .table-wrap {
-        border: 1px solid var(--border-subtle);
+        .rr-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    .rr-table-wrap {
+        border: 1px solid var(--rr-border);
         border-radius: 10px;
         overflow-x: auto;
+        background: var(--rr-card);
     }
 
-    .data-table {
+    .rr-table {
         width: 100%;
         border-collapse: collapse;
         text-align: left;
     }
 
-        .data-table thead {
-            background: var(--bg-table-head);
-            color: var(--text-table-head);
+        .rr-table thead {
+            background: var(--rr-head);
+            color: var(--rr-head-text);
         }
 
-        .data-table th {
+        .rr-table th {
             font-size: 0.68rem;
             font-weight: 700;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            padding: 0.65rem 0.9rem;
+            padding: 0.65rem 0.85rem;
             white-space: nowrap;
         }
 
-        .data-table td {
-            padding: 0.72rem 0.9rem;
-            font-size: 0.84rem;
-            color: var(--text-main);
-            border-top: 1px solid var(--border-subtle);
+        .rr-table td {
+            padding: 0.72rem 0.85rem;
+            font-size: 0.83rem;
+            border-top: 1px solid var(--rr-border);
             vertical-align: middle;
         }
 
-    .report-row {
+    .rr-report-row {
         cursor: pointer;
-        transition: background-color 0.15s ease;
     }
 
-        .report-row:hover {
-            background: var(--bg-card-hover);
+        .rr-report-row:hover {
+            background: var(--rr-hover);
         }
 
-        .report-row.selected-row {
-            background: var(--bg-pill-active);
+        .rr-report-row.rr-selected {
+            background: var(--rr-selected);
         }
 
-    .id-cell {
-        color: var(--link-accent);
+    .rr-id {
+        color: var(--rr-link);
         font-weight: 500;
-        font-variant-numeric: tabular-nums;
         white-space: nowrap;
+        text-decoration: none;
     }
 
-    .muted-cell {
-        color: var(--text-muted) !important;
-        white-space: nowrap;
+        .rr-id:hover {
+            text-decoration: underline;
+        }
+
+    .rr-muted {
+        color: var(--rr-muted);
     }
 
-    .status-badge {
+    .rr-badge {
         display: inline-block;
         padding: 0.2rem 0.6rem;
         border-radius: 999px;
-        font-size: 0.72rem;
+        font-size: 0.71rem;
         font-weight: 600;
+        white-space: nowrap;
     }
 
-    .status-approved {
-        background: var(--badge-approved-bg);
-        color: var(--badge-approved-text);
+    .rr-badge-init {
+        background: var(--rr-init-bg);
+        color: var(--rr-init-text);
     }
 
-    .section-title {
+    .rr-badge-reloc {
+        background: var(--rr-reloc-bg);
+        color: var(--rr-reloc-text);
+    }
+
+    .rr-section-title {
         font-size: 1.15rem;
         font-weight: 600;
-        color: var(--text-main);
-        margin: 0 0 0.9rem;
+        margin: 0 0 0.85rem;
+        color: var(--rr-text);
     }
 
     @@media (max-width: 960px) {
-        .split-grid {
+        .rr-split-grid {
             grid-template-columns: 1fr;
-        }
-
-        .findit-topnav {
-            flex-wrap: wrap;
         }
     }
 
     @@media (max-width: 600px) {
-        .form-row-2 {
+        .rr-row-2 {
             grid-template-columns: 1fr;
         }
     }
 </style>
 
-<script>
-    (function () {
-        const savedTheme = localStorage.getItem("findit-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", savedTheme);
-    })();
-</script>
-
-<header class="findit-topnav">
-    <a class="brand-group" asp-page="/Staff/StaffHome">
-        <span class="brand-icon" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-        </span>
-        <span>
-            <div class="brand-title">FindIt</div>
-            <div class="brand-sub">Lost &amp; Found</div>
-        </span>
-    </a>
-
-    <nav class="nav-links" aria-label="Staff navigation">
-        <a class="nav-item-link" asp-page="/Staff/StaffHome">Home</a>
-        <a class="nav-item-link active" asp-page="/Staff/RecordRecievedItem">Storage</a>
-        <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
-        <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
-        <a class="nav-item-link" asp-page="/Staff/ScheduleRecordItem">Returns</a>
-    </nav>
-
-    <div class="nav-right">
-        <button type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-        </button>
-
-        <button type="button" id="themeToggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">
-            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4"></circle>
-                <path d="M12 2v2"></path>
-                <path d="M12 20v2"></path>
-                <path d="m4.93 4.93 1.41 1.41"></path>
-                <path d="m17.66 17.66 1.41 1.41"></path>
-                <path d="M2 12h2"></path>
-                <path d="M20 12h2"></path>
-                <path d="m6.34 17.66-1.41 1.41"></path>
-                <path d="m19.07 4.93-1.41 1.41"></path>
-            </svg>
-            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-            </svg>
-        </button>
-
-        <span class="role-pill">
-            <span class="role-dot"></span>
-            @Model.LoggedInStaff
-        </span>
-        <a class="logout-btn" asp-page="/Index">Logout</a>
-    </div>
-</header>
-
-<main class="page-shell">
-    <h1 class="page-title">Record received item</h1>
+<div class="rr-shell">
+    <h1 class="rr-title">Record received item &amp; relocate</h1>
+    <p class="rr-subtitle">Store newly <strong>approved</strong> items (Initial Storage) or move existing <strong>in_storage</strong> items to a new location (Relocation).</p>
 
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
-        <div class="error-banner">@Model.ErrorMessage</div>
+        <div class="rr-banner rr-banner-err">@Model.ErrorMessage</div>
     }
 
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
-        <div class="notice-banner">@Model.StatusMessage</div>
+        <div class="rr-banner rr-banner-ok">@Model.StatusMessage</div>
     }
 
-    <div class="split-grid">
-        <section class="panel-card" aria-labelledby="select-report-heading">
-            <h2 id="select-report-heading" class="panel-heading">1. Select the found report</h2>
+    <div class="rr-split-grid">
+        <section class="rr-card" aria-labelledby="select-report-heading">
+            <h2 id="select-report-heading" class="rr-heading">1. Select the found report</h2>
 
-            <div class="search-wrap">
+            <div class="rr-gap">
                 <input type="text"
                        id="reportSearch"
-                       class="form-control-custom"
-                       placeholder="Search approved found reports"
-                       aria-label="Search approved found reports" />
+                       class="rr-input"
+                       placeholder="Search approved or in_storage found reports"
+                       aria-label="Search approved or in_storage found reports" />
             </div>
 
-            <div class="table-wrap">
-                <table class="data-table" id="approvedReportsTable">
+            <div class="rr-table-wrap">
+                <table class="rr-table" id="eligibleReportsTable">
                     <thead>
                         <tr>
                             <th>Found ID</th>
                             <th>Item</th>
-                            <th>Date</th>
-                            <th>Status</th>
+                            <th>Current Location</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var report in Model.ApprovedReports)
+                        @if (Model.EligibleReports.Count == 0)
                         {
-                            var isSelected = report.FoundId == Model.SelectedFoundId;
-                            <tr class="report-row @(isSelected ? "selected-row" : "")"
-                                data-found-id="@report.FoundId"
-                                data-search="@($"{report.FoundId} {report.Item} {report.Date} {report.Status}".ToLowerInvariant())">
-                                <td class="id-cell">@report.FoundId</td>
-                                <td>@report.Item</td>
-                                <td class="muted-cell">@report.Date</td>
-                                <td><span class="status-badge status-approved">@report.Status</span></td>
+                            <tr>
+                                <td colspan="4" class="rr-muted">No approved or in_storage found reports available.</td>
                             </tr>
+                        }
+                        else
+                        {
+                            @foreach (var report in Model.EligibleReports)
+                            {
+                                var isSelected = report.FoundId == Model.SelectedFoundId;
+                                var isReloc = string.Equals(report.Status, "in_storage", StringComparison.OrdinalIgnoreCase);
+                                var badgeCls = isReloc ? "rr-badge-reloc" : "rr-badge-init";
+                                var actionLabel = isReloc ? "in_storage · Relocation" : "approved · Initial Storage";
+                                <tr class="rr-report-row @(isSelected ? "rr-selected" : "")"
+                                    data-found-id="@report.FoundId"
+                                    data-status="@report.Status"
+                                    data-search="@($"{report.FoundId} {report.Item} {report.Date} {report.Status} {report.CurrentLocation}".ToLowerInvariant())">
+                                    <td class="rr-id">@report.FoundId</td>
+                                    <td>
+                                        @report.Item
+                                        <div class="rr-muted" style="font-size:0.74rem;">Found @report.Date</div>
+                                    </td>
+                                    <td class="rr-muted">@report.CurrentLocation</td>
+                                    <td><span class="rr-badge @badgeCls">@actionLabel</span></td>
+                                </tr>
+                            }
                         }
                     </tbody>
                 </table>
             </div>
         </section>
 
-        <section class="panel-card" aria-labelledby="storage-details-heading">
-            <h2 id="storage-details-heading" class="panel-heading">2. Storage details</h2>
+        <section class="rr-card" aria-labelledby="storage-details-heading">
+            <h2 id="storage-details-heading" class="rr-heading">2. Storage / relocation details</h2>
 
             <form method="post">
-                <div class="form-group-gap">
-                    <label asp-for="SelectedFoundId" class="field-label">Found report</label>
-                    <select asp-for="SelectedFoundId" id="foundReportSelect" class="form-control-custom">
-                        @foreach (var report in Model.ApprovedReports)
+                <div class="rr-gap">
+                    <label asp-for="SelectedFoundId" class="rr-label">Found report</label>
+                    <select asp-for="SelectedFoundId" id="foundReportSelect" class="rr-input">
+                        @if (Model.EligibleReports.Count == 0)
                         {
-                            <option value="@report.FoundId">@report.FoundId — @report.Item (@report.Date)</option>
+                            <option value="0">No eligible reports</option>
+                        }
+                        else
+                        {
+                            @foreach (var report in Model.EligibleReports)
+                            {
+                                var kind = string.Equals(report.Status, "in_storage", StringComparison.OrdinalIgnoreCase)
+                                    ? "Relocation"
+                                    : "Initial Storage";
+                                <option value="@report.FoundId" data-status="@report.Status">
+                                    #@report.FoundId — @report.Item [@kind] (@report.CurrentLocation)
+                                </option>
+                            }
                         }
                     </select>
                 </div>
 
-                <div class="form-group-gap">
-                    <label asp-for="SelectedLocationId" class="field-label">Storage location</label>
-                    <select asp-for="SelectedLocationId" class="form-control-custom">
+                <div class="rr-gap">
+                    <label asp-for="SelectedLocationId" class="rr-label">Target storage location</label>
+                    <select asp-for="SelectedLocationId" class="rr-input">
                         <option value="0">Select storage location</option>
                         @foreach (var loc in Model.Locations)
                         {
@@ -585,28 +403,34 @@
                     </select>
                 </div>
 
-                <div class="form-row-2">
+                <div class="rr-row-2">
                     <div>
-                        <label asp-for="StoredOn" class="field-label">Stored on</label>
-                        <input asp-for="StoredOn" type="datetime-local" class="form-control-custom" />
+                        <label asp-for="StoredOn" class="rr-label">Stored on</label>
+                        <input asp-for="StoredOn" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="rr-input" />
                     </div>
                     <div>
-                        <label class="field-label">Staff member</label>
-                        <input type="text" class="form-control-custom" value="@Model.LoggedInStaff" readonly />
+                        <label class="rr-label">Staff member</label>
+                        <input type="text" class="rr-input" value="@Model.LoggedInStaff" readonly />
                     </div>
                 </div>
 
-                <p class="helper-note">Saving creates a Storage Record and sets the found report to in_storage.</p>
+                <p id="storageHelperNote" class="rr-helper">
+                    @(isSelectedRelocation
+                        ? "Relocation: adds a new storage record with the new location and keeps report status as in_storage."
+                        : "Initial Storage: adds a storage record and sets report status to in_storage.")
+                </p>
 
-                <button type="submit" class="btn-submit-full">Save Storage Record</button>
+                <button type="submit" id="saveStorageBtn" class="rr-btn" disabled="@(Model.EligibleReports.Count == 0)">
+                    @(isSelectedRelocation ? "Save Relocation Record" : "Save Initial Storage Record")
+                </button>
             </form>
         </section>
     </div>
 
     <section aria-labelledby="storage-history-heading">
-        <h2 id="storage-history-heading" class="section-title">Storage history</h2>
-        <div class="table-wrap" style="background: var(--bg-card);">
-            <table class="data-table">
+        <h2 id="storage-history-heading" class="rr-section-title">Storage history (latest 20 records)</h2>
+        <div class="rr-table-wrap">
+            <table class="rr-table">
                 <thead>
                     <tr>
                         <th>Storage ID</th>
@@ -621,36 +445,48 @@
                     @foreach (var entry in Model.StorageHistory)
                     {
                         <tr>
-                            <td class="id-cell">@entry.StorageId</td>
-                            <td class="id-cell">@entry.FoundId</td>
+                            <td class="rr-id">@entry.StorageId</td>
+                            <td>
+                                <a class="rr-id" asp-page="/Staff/FoundReportHistory" asp-route-foundId="@entry.FoundId">@entry.FoundId</a>
+                            </td>
                             <td>@entry.Item</td>
-                            <td class="muted-cell">@entry.Location</td>
-                            <td class="muted-cell">@entry.StoredOn</td>
-                            <td class="muted-cell">@entry.Staff</td>
+                            <td class="rr-muted">@entry.Location</td>
+                            <td class="rr-muted">@entry.StoredOn</td>
+                            <td class="rr-muted">@entry.Staff</td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
     </section>
-</main>
+</div>
 
 <script>
-    document.getElementById("themeToggle")?.addEventListener("click", function () {
-        const current = document.documentElement.getAttribute("data-theme") || "dark";
-        const next = current === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        localStorage.setItem("findit-theme", next);
-    });
-
     const reportSearch = document.getElementById("reportSearch");
-    const reportRows = Array.from(document.querySelectorAll(".report-row"));
+    const reportRows = Array.from(document.querySelectorAll(".rr-report-row"));
     const reportSelect = document.getElementById("foundReportSelect");
+    const helperNote = document.getElementById("storageHelperNote");
+    const saveBtn = document.getElementById("saveStorageBtn");
 
-    function syncSelectedRow(foundId) {
+    function syncSelectionUI(foundId) {
+        let selectedStatus = "approved";
         reportRows.forEach(row => {
-            row.classList.toggle("selected-row", row.dataset.foundId === String(foundId));
+            const match = row.dataset.foundId === String(foundId);
+            row.classList.toggle("rr-selected", match);
+            if (match) {
+                selectedStatus = row.dataset.status || "approved";
+            }
         });
+
+        const isReloc = selectedStatus === "in_storage";
+        if (helperNote) {
+            helperNote.textContent = isReloc
+                ? "Relocation: adds a new storage record with the new location and keeps report status as in_storage."
+                : "Initial Storage: adds a storage record and sets report status to in_storage.";
+        }
+        if (saveBtn) {
+            saveBtn.textContent = isReloc ? "Save Relocation Record" : "Save Initial Storage Record";
+        }
     }
 
     reportRows.forEach(row => {
@@ -659,12 +495,12 @@
             if (reportSelect && id) {
                 reportSelect.value = id;
             }
-            syncSelectedRow(id);
+            syncSelectionUI(id);
         });
     });
 
     reportSelect?.addEventListener("change", function () {
-        syncSelectedRow(this.value);
+        syncSelectionUI(this.value);
     });
 
     reportSearch?.addEventListener("input", function () {

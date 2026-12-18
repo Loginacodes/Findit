@@ -1,7 +1,8 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
-using Findit.Pages.Models;
+using Findit.Pages.Models; // TODO (on merge): switch to `using Findit.Data;`
 
 namespace Findit.Pages.Staff;
 
@@ -15,7 +16,7 @@ public class ScheduleRecordItemModel : PageModel
     }
 
     public string LoggedInStaff { get; set; } = "Staff Member";
-    public int StaffUserId { get; set; } = 1;
+    public int StaffUserId { get; set; }
 
     public List<ApprovedClaimReturnRow> ApprovedClaims { get; set; } = new();
     public List<UserOption> RegisteredUsers { get; set; } = new();
@@ -24,6 +25,8 @@ public class ScheduleRecordItemModel : PageModel
     public int SelectedClaimId { get; set; }
 
     public string SelectedClaimLabel { get; set; } = string.Empty;
+    public int SelectedClaimantUserId { get; set; }
+    public bool IsSelectedCompleted { get; set; }
 
     [BindProperty]
     public DateTime ScheduledCollectionDate { get; set; }
@@ -40,30 +43,62 @@ public class ScheduleRecordItemModel : PageModel
     public string? StatusMessage { get; set; }
     public string? ErrorMessage { get; set; }
 
-    public void OnGet()
+    public IActionResult OnGet()
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         var now = DateTime.Now;
         var cleanNow = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
         ScheduledCollectionDate = cleanNow.AddDays(1);
         ReturnDate = cleanNow;
 
-        LoadPageData(applySelectedReturnValues: true);
+        try
+        {
+            LoadPageData(applySelectedReturnValues: true);
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage = $"Database error loading returns page: {ex.Message}";
+        }
+
+        return Page();
     }
 
     public IActionResult OnPostSelectClaim(int claimId)
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         SelectedClaimId = claimId;
         ModelState.Clear();
-        LoadPageData(applySelectedReturnValues: true);
+        SafeLoadPageData(applySelectedReturnValues: true);
         return Page();
     }
 
     public IActionResult OnPostScheduleCollection()
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         if (SelectedClaimId <= 0 || string.IsNullOrWhiteSpace(CollectionLocation))
         {
             ErrorMessage = "Please select an approved claim and enter a collection location.";
-            LoadPageData();
+            SafeLoadPageData();
+            return Page();
+        }
+
+        var cleanLocation = CollectionLocation.Trim();
+        if (cleanLocation.Length > 200)
+        {
+            ErrorMessage = "Collection location must be 200 characters or fewer.";
+            SafeLoadPageData();
             return Page();
         }
 
@@ -72,69 +107,93 @@ public class ScheduleRecordItemModel : PageModel
             using var con = new SqlConnection(_connectionString);
             con.Open();
 
-            if (!IsActiveStaff(con, StaffUserId))
+            if (!ResolveActiveStaff(con))
             {
                 ErrorMessage = "Only an active Staff Member can schedule item collections.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
             using var tx = con.BeginTransaction();
 
             const string claimLookupSql = @"
-                SELECT c.claim_id, c.claim_status, c.claimant_user_id, fr.item_name
-                FROM dbo.claim c
-                INNER JOIN dbo.found_report fr ON c.found_id = fr.found_id
+                SELECT c.claim_id, c.claim_date, c.claim_status, c.claimant_user_id, fr.item_name, fr.report_status AS found_status
+                FROM dbo.claim c WITH (UPDLOCK, HOLDLOCK)
+                INNER JOIN dbo.found_report fr WITH (UPDLOCK, HOLDLOCK) ON c.found_id = fr.found_id
                 WHERE c.claim_id = @claim_id;";
 
+            DateTime claimDate;
             int claimantUserId;
             string claimStatus;
             string itemName;
+            string foundStatus;
 
             using (var cmd = new SqlCommand(claimLookupSql, con, tx))
             {
-                cmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
+                cmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
                 using var reader = cmd.ExecuteReader();
                 if (!reader.Read())
                 {
                     tx.Rollback();
                     ErrorMessage = $"Claim #{SelectedClaimId} was not found.";
-                    LoadPageData();
+                    LoadPageData(con);
                     return Page();
                 }
 
-                claimStatus = reader["claim_status"]?.ToString() ?? "";
+                claimDate = reader["claim_date"] is DateTime cd ? cd : DateTime.MinValue;
+                claimStatus = reader["claim_status"]?.ToString() ?? string.Empty;
                 claimantUserId = Convert.ToInt32(reader["claimant_user_id"]);
                 itemName = reader["item_name"]?.ToString() ?? "item";
+                foundStatus = reader["found_status"]?.ToString() ?? string.Empty;
             }
 
             if (!string.Equals(claimStatus, "approved", StringComparison.OrdinalIgnoreCase))
             {
                 tx.Rollback();
                 ErrorMessage = $"Claim #{SelectedClaimId} must be approved before scheduling a return.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
-            var effectiveRecipientId = RecipientUserId > 0 ? RecipientUserId : claimantUserId;
-            var cleanLocation = CollectionLocation.Trim();
+            if (string.Equals(foundStatus, "returned", StringComparison.OrdinalIgnoreCase))
+            {
+                tx.Rollback();
+                ErrorMessage = $"The item for Claim #{SelectedClaimId} has already been returned.";
+                LoadPageData(con);
+                return Page();
+            }
+
+            if (claimDate != DateTime.MinValue && ScheduledCollectionDate.Date < claimDate.Date)
+            {
+                tx.Rollback();
+                ErrorMessage = $"Scheduled collection date cannot be earlier than the claim date ({claimDate:dd MMM yyyy}).";
+                LoadPageData(con);
+                return Page();
+            }
+
+           
 
             const string existsReturnSql = @"
-                SELECT return_id, return_date
-                FROM dbo.item_return
+                SELECT return_id, return_date, recipient_user_id
+                FROM dbo.item_return WITH (UPDLOCK, HOLDLOCK)
                 WHERE claim_id = @claim_id;";
 
             int? existingReturnId = null;
+            int? existingRecipientId = null;
             bool isAlreadyReturned = false;
 
             using (var checkCmd = new SqlCommand(existsReturnSql, con, tx))
             {
-                checkCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
+                checkCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
                 using var checkReader = checkCmd.ExecuteReader();
                 if (checkReader.Read())
                 {
                     existingReturnId = Convert.ToInt32(checkReader["return_id"]);
                     isAlreadyReturned = checkReader["return_date"] != DBNull.Value;
+                    if (checkReader["recipient_user_id"] != DBNull.Value)
+                    {
+                        existingRecipientId = Convert.ToInt32(checkReader["recipient_user_id"]);
+                    }
                 }
             }
 
@@ -142,7 +201,19 @@ public class ScheduleRecordItemModel : PageModel
             {
                 tx.Rollback();
                 ErrorMessage = $"Claim #{SelectedClaimId} already has a completed return recorded.";
-                LoadPageData();
+                LoadPageData(con);
+                return Page();
+            }
+
+            var effectiveRecipientId = RecipientUserId > 0
+                ? RecipientUserId
+                : existingRecipientId ?? claimantUserId;
+
+            if (!IsActiveRegisteredUser(con, tx, effectiveRecipientId))
+            {
+                tx.Rollback();
+                ErrorMessage = "Recipient must be an active Registered User.";
+                LoadPageData(con);
                 return Page();
             }
 
@@ -154,15 +225,22 @@ public class ScheduleRecordItemModel : PageModel
                         collection_location = @collection_location,
                         staff_user_id = @staff_user_id,
                         recipient_user_id = @recipient_user_id
-                    WHERE claim_id = @claim_id;";
+                    WHERE claim_id = @claim_id
+                      AND return_date IS NULL;";
 
                 using var updCmd = new SqlCommand(updateScheduleSql, con, tx);
-                updCmd.Parameters.Add("@scheduled_date", System.Data.SqlDbType.DateTime).Value = ScheduledCollectionDate;
-                updCmd.Parameters.Add("@collection_location", System.Data.SqlDbType.VarChar, 200).Value = cleanLocation;
-                updCmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
-                updCmd.Parameters.Add("@recipient_user_id", System.Data.SqlDbType.Int).Value = effectiveRecipientId;
-                updCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
-                updCmd.ExecuteNonQuery();
+                updCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = ScheduledCollectionDate;
+                updCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = cleanLocation;
+                updCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
+                updCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = effectiveRecipientId;
+                updCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
+                if (updCmd.ExecuteNonQuery() != 1)
+                {
+                    tx.Rollback();
+                    ErrorMessage = $"Claim #{SelectedClaimId} already has a completed return recorded.";
+                    LoadPageData(con);
+                    return Page();
+                }
             }
             else
             {
@@ -187,12 +265,18 @@ public class ScheduleRecordItemModel : PageModel
                     );";
 
                 using var insCmd = new SqlCommand(insertReturnSql, con, tx);
-                insCmd.Parameters.Add("@scheduled_date", System.Data.SqlDbType.DateTime).Value = ScheduledCollectionDate;
-                insCmd.Parameters.Add("@collection_location", System.Data.SqlDbType.VarChar, 200).Value = cleanLocation;
-                insCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
-                insCmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
-                insCmd.Parameters.Add("@recipient_user_id", System.Data.SqlDbType.Int).Value = effectiveRecipientId;
+                insCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = ScheduledCollectionDate;
+                insCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = cleanLocation;
+                insCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
+                insCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
+                insCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = effectiveRecipientId;
                 insCmd.ExecuteNonQuery();
+            }
+
+            var notifMessage = $"Collection for '{itemName}' (Claim #{SelectedClaimId}) scheduled for {ScheduledCollectionDate:dd MMM yyyy HH:mm} at {cleanLocation}.";
+            if (notifMessage.Length > 500)
+            {
+                notifMessage = $"{notifMessage[..497]}...";
             }
 
             const string insertNotifSql = @"
@@ -211,11 +295,10 @@ public class ScheduleRecordItemModel : PageModel
                     @user_id
                 );";
 
-            var notifMessage = $"Collection for '{itemName}' (Claim #{SelectedClaimId}) scheduled for {ScheduledCollectionDate:dd MMM yyyy HH:mm} at {cleanLocation}.";
             using (var notifCmd = new SqlCommand(insertNotifSql, con, tx))
             {
-                notifCmd.Parameters.Add("@message", System.Data.SqlDbType.VarChar, 500).Value = notifMessage;
-                notifCmd.Parameters.Add("@user_id", System.Data.SqlDbType.Int).Value = effectiveRecipientId;
+                notifCmd.Parameters.Add("@message", SqlDbType.VarChar, 500).Value = notifMessage;
+                notifCmd.Parameters.Add("@user_id", SqlDbType.Int).Value = effectiveRecipientId;
                 notifCmd.ExecuteNonQuery();
             }
 
@@ -227,16 +310,21 @@ public class ScheduleRecordItemModel : PageModel
             ErrorMessage = $"Database error: {ex.Message}";
         }
 
-        LoadPageData();
+        SafeLoadPageData();
         return Page();
     }
 
     public IActionResult OnPostConfirmHandover()
     {
+        // TODO (on merge with Access.cs):
+        // var guard = Access.RequireRole(this, Access.RoleStaffMember);
+        // if (guard != null) return guard;
+        // StaffUserId = Access.GetUserId(HttpContext)!.Value;
+
         if (SelectedClaimId <= 0 || RecipientUserId <= 0)
         {
             ErrorMessage = "Please select an approved claim and a valid recipient user.";
-            LoadPageData();
+            SafeLoadPageData();
             return Page();
         }
 
@@ -245,73 +333,142 @@ public class ScheduleRecordItemModel : PageModel
             using var con = new SqlConnection(_connectionString);
             con.Open();
 
-            if (!IsActiveStaff(con, StaffUserId))
+            if (!ResolveActiveStaff(con))
             {
                 ErrorMessage = "Only an active Staff Member can confirm item handovers.";
-                LoadPageData();
+                LoadPageData(con);
                 return Page();
             }
 
             using var tx = con.BeginTransaction();
 
             const string lookupSql = @"
-                SELECT c.found_id, c.claim_status, fr.item_name
-                FROM dbo.claim c
-                INNER JOIN dbo.found_report fr ON c.found_id = fr.found_id
+                SELECT c.found_id, c.claim_date, c.claim_status, c.claimant_user_id, fr.item_name, fr.report_status AS found_status
+                FROM dbo.claim c WITH (UPDLOCK, HOLDLOCK)
+                INNER JOIN dbo.found_report fr WITH (UPDLOCK, HOLDLOCK) ON c.found_id = fr.found_id
                 WHERE c.claim_id = @claim_id;";
 
             int foundId;
+            int claimantUserId;
+            DateTime claimDate;
             string claimStatus;
             string itemName;
+            string foundStatus;
 
             using (var lookupCmd = new SqlCommand(lookupSql, con, tx))
             {
-                lookupCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
+                lookupCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
                 using var reader = lookupCmd.ExecuteReader();
                 if (!reader.Read())
                 {
                     tx.Rollback();
                     ErrorMessage = $"Claim #{SelectedClaimId} was not found.";
-                    LoadPageData();
+                    LoadPageData(con);
                     return Page();
                 }
 
                 foundId = Convert.ToInt32(reader["found_id"]);
-                claimStatus = reader["claim_status"]?.ToString() ?? "";
+                claimantUserId = Convert.ToInt32(reader["claimant_user_id"]);
+                claimDate = reader["claim_date"] is DateTime cd ? cd : DateTime.MinValue;
+                claimStatus = reader["claim_status"]?.ToString() ?? string.Empty;
                 itemName = reader["item_name"]?.ToString() ?? "item";
+                foundStatus = reader["found_status"]?.ToString() ?? string.Empty;
             }
 
             if (!string.Equals(claimStatus, "approved", StringComparison.OrdinalIgnoreCase))
             {
                 tx.Rollback();
                 ErrorMessage = $"Claim #{SelectedClaimId} must be approved before confirming handover.";
-                LoadPageData();
+                LoadPageData(con);
+                return Page();
+            }
+
+            if (!string.Equals(foundStatus, "claimed", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(foundStatus, "in_storage", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(foundStatus, "approved", StringComparison.OrdinalIgnoreCase))
+            {
+                tx.Rollback();
+                ErrorMessage = $"Found report #{foundId} ({itemName}) is currently '{foundStatus}' and cannot be marked as returned.";
+                LoadPageData(con);
+                return Page();
+            }
+
+            if (!IsActiveRegisteredUser(con, tx, RecipientUserId))
+            {
+                tx.Rollback();
+                ErrorMessage = "Recipient must be an active Registered User.";
+                LoadPageData(con);
                 return Page();
             }
 
             var effectiveReturnDate = ReturnDate == default ? DateTime.Now : ReturnDate;
+            if (claimDate != DateTime.MinValue && effectiveReturnDate.Date < claimDate.Date)
+            {
+                tx.Rollback();
+                ErrorMessage = $"Return date cannot be earlier than the claim date ({claimDate:dd MMM yyyy}).";
+                LoadPageData(con);
+                return Page();
+            }
+
             var fallbackLocation = string.IsNullOrWhiteSpace(CollectionLocation)
                 ? "Lost & Found Office"
                 : CollectionLocation.Trim();
-
-            const string updateReturnSql = @"
-                UPDATE dbo.item_return
-                SET return_date = @return_date,
-                    staff_user_id = @staff_user_id,
-                    recipient_user_id = @recipient_user_id
-                WHERE claim_id = @claim_id;";
-
-            int rowsAffected;
-            using (var updCmd = new SqlCommand(updateReturnSql, con, tx))
+            if (fallbackLocation.Length > 200)
             {
-                updCmd.Parameters.Add("@return_date", System.Data.SqlDbType.DateTime).Value = effectiveReturnDate;
-                updCmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
-                updCmd.Parameters.Add("@recipient_user_id", System.Data.SqlDbType.Int).Value = RecipientUserId;
-                updCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
-                rowsAffected = updCmd.ExecuteNonQuery();
+                fallbackLocation = fallbackLocation[..200];
             }
 
-            if (rowsAffected == 0)
+            const string checkReturnSql = @"
+                SELECT return_id, return_date
+                FROM dbo.item_return WITH (UPDLOCK, HOLDLOCK)
+                WHERE claim_id = @claim_id;";
+
+            int? existingReturnId = null;
+            bool isAlreadyReturned = false;
+
+            using (var checkCmd = new SqlCommand(checkReturnSql, con, tx))
+            {
+                checkCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
+                using var checkReader = checkCmd.ExecuteReader();
+                if (checkReader.Read())
+                {
+                    existingReturnId = Convert.ToInt32(checkReader["return_id"]);
+                    isAlreadyReturned = checkReader["return_date"] != DBNull.Value;
+                }
+            }
+
+            if (isAlreadyReturned)
+            {
+                tx.Rollback();
+                ErrorMessage = $"Claim #{SelectedClaimId} already has a completed handover recorded.";
+                LoadPageData(con);
+                return Page();
+            }
+
+            if (existingReturnId.HasValue)
+            {
+                const string updateReturnSql = @"
+                    UPDATE dbo.item_return
+                    SET return_date = @return_date,
+                        staff_user_id = @staff_user_id,
+                        recipient_user_id = @recipient_user_id
+                    WHERE claim_id = @claim_id
+                      AND return_date IS NULL;";
+
+                using var updCmd = new SqlCommand(updateReturnSql, con, tx);
+                updCmd.Parameters.Add("@return_date", SqlDbType.DateTime).Value = effectiveReturnDate;
+                updCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
+                updCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = RecipientUserId;
+                updCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
+                if (updCmd.ExecuteNonQuery() != 1)
+                {
+                    tx.Rollback();
+                    ErrorMessage = $"Claim #{SelectedClaimId} already has a completed handover recorded.";
+                    LoadPageData(con);
+                    return Page();
+                }
+            }
+            else
             {
                 const string insertReturnSql = @"
                     INSERT INTO dbo.item_return (
@@ -334,70 +491,130 @@ public class ScheduleRecordItemModel : PageModel
                     );";
 
                 using var insCmd = new SqlCommand(insertReturnSql, con, tx);
-                insCmd.Parameters.Add("@scheduled_date", System.Data.SqlDbType.DateTime).Value = effectiveReturnDate;
-                insCmd.Parameters.Add("@collection_location", System.Data.SqlDbType.VarChar, 200).Value = fallbackLocation;
-                insCmd.Parameters.Add("@return_date", System.Data.SqlDbType.DateTime).Value = effectiveReturnDate;
-                insCmd.Parameters.Add("@claim_id", System.Data.SqlDbType.Int).Value = SelectedClaimId;
-                insCmd.Parameters.Add("@staff_user_id", System.Data.SqlDbType.Int).Value = StaffUserId;
-                insCmd.Parameters.Add("@recipient_user_id", System.Data.SqlDbType.Int).Value = RecipientUserId;
+                insCmd.Parameters.Add("@scheduled_date", SqlDbType.DateTime).Value = effectiveReturnDate;
+                insCmd.Parameters.Add("@collection_location", SqlDbType.VarChar, 200).Value = fallbackLocation;
+                insCmd.Parameters.Add("@return_date", SqlDbType.DateTime).Value = effectiveReturnDate;
+                insCmd.Parameters.Add("@claim_id", SqlDbType.Int).Value = SelectedClaimId;
+                insCmd.Parameters.Add("@staff_user_id", SqlDbType.Int).Value = StaffUserId;
+                insCmd.Parameters.Add("@recipient_user_id", SqlDbType.Int).Value = RecipientUserId;
                 insCmd.ExecuteNonQuery();
             }
 
             const string updateFoundSql = @"
                 UPDATE dbo.found_report
                 SET report_status = 'returned'
-                WHERE found_id = @found_id;";
+                WHERE found_id = @found_id
+                  AND report_status IN ('claimed', 'in_storage', 'approved');";
 
             using (var foundCmd = new SqlCommand(updateFoundSql, con, tx))
             {
-                foundCmd.Parameters.Add("@found_id", System.Data.SqlDbType.Int).Value = foundId;
-                foundCmd.ExecuteNonQuery();
+                foundCmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
+                if (foundCmd.ExecuteNonQuery() != 1)
+                {
+                    tx.Rollback();
+                    ErrorMessage = $"Found report #{foundId} could not be marked as returned.";
+                    LoadPageData(con);
+                    return Page();
+                }
+            }
+
+            // Report Section 5.2: mark the claimant's matched lost report as 'resolved'
+            const string resolveLostSql = @"
+                UPDATE lr
+                SET lr.report_status = 'resolved'
+                FROM dbo.lost_report lr
+                INNER JOIN dbo.matches m ON lr.lost_id = m.lost_id
+                WHERE m.found_id = @found_id
+                  AND m.match_status <> 'rejected'
+                  AND lr.user_id = @claimant_user_id
+                  AND lr.report_status NOT IN ('resolved', 'cancelled', 'rejected');";
+
+            int resolvedLostCount;
+            using (var lostCmd = new SqlCommand(resolveLostSql, con, tx))
+            {
+                lostCmd.Parameters.Add("@found_id", SqlDbType.Int).Value = foundId;
+                lostCmd.Parameters.Add("@claimant_user_id", SqlDbType.Int).Value = claimantUserId;
+                resolvedLostCount = lostCmd.ExecuteNonQuery();
             }
 
             tx.Commit();
-            StatusMessage = $"Handover confirmed for Claim #{SelectedClaimId} ({itemName}). Found item marked as 'returned'.";
+
+            StatusMessage = resolvedLostCount > 0
+                ? $"Handover confirmed for Claim #{SelectedClaimId} ({itemName}). Found report #{foundId} marked as 'returned' and {resolvedLostCount} matched lost report(s) marked as 'resolved'."
+                : $"Handover confirmed for Claim #{SelectedClaimId} ({itemName}). Found report #{foundId} marked as 'returned'.";
         }
         catch (SqlException ex)
         {
             ErrorMessage = $"Database error: {ex.Message}";
         }
 
-        LoadPageData();
+        SafeLoadPageData(applySelectedReturnValues: true);
         return Page();
     }
 
-    private bool IsActiveStaff(SqlConnection con, int userId)
+    private static bool IsActiveRegisteredUser(SqlConnection con, SqlTransaction tx, int userId)
     {
         const string sql = @"
-            SELECT u.name
+            SELECT COUNT(*)
             FROM dbo.users u
             INNER JOIN dbo.role r ON u.role_id = r.role_id
             WHERE u.user_id = @user_id
               AND u.account_status = 'active'
-              AND r.role_name = 'Staff Member';";
+              AND r.role_name = 'Registered User';";
+
+        using var cmd = new SqlCommand(sql, con, tx);
+        cmd.Parameters.Add("@user_id", SqlDbType.Int).Value = userId;
+        return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+    }
+
+    private bool ResolveActiveStaff(SqlConnection con)
+    {
+        // TODO (on merge with Access.cs):
+        // Filter by `AND u.user_id = @staff_user_id` using StaffUserId from Access.GetUserId(HttpContext).
+        const string sql = @"
+            SELECT TOP 1 u.user_id, u.name
+            FROM dbo.users u
+            INNER JOIN dbo.role r ON u.role_id = r.role_id
+            WHERE u.account_status = 'active'
+              AND r.role_name = 'Staff Member'
+            ORDER BY u.user_id ASC;";
 
         using var cmd = new SqlCommand(sql, con);
-        cmd.Parameters.Add("@user_id", System.Data.SqlDbType.Int).Value = userId;
-        var name = cmd.ExecuteScalar()?.ToString();
-
-        if (!string.IsNullOrWhiteSpace(name))
+        using var reader = cmd.ExecuteReader();
+        if (reader.Read())
         {
-            LoggedInStaff = name;
+            StaffUserId = Convert.ToInt32(reader["user_id"]);
+            LoggedInStaff = reader["name"]?.ToString() ?? "Staff Member";
             return true;
         }
 
         return false;
     }
 
+    private void SafeLoadPageData(bool applySelectedReturnValues = false)
+    {
+        try
+        {
+            LoadPageData(applySelectedReturnValues);
+        }
+        catch (SqlException ex)
+        {
+            ErrorMessage ??= $"Database error refreshing returns page: {ex.Message}";
+        }
+    }
+
     private void LoadPageData(bool applySelectedReturnValues = false)
+    {
+        using var con = new SqlConnection(_connectionString);
+        con.Open();
+        ResolveActiveStaff(con);
+        LoadPageData(con, applySelectedReturnValues);
+    }
+
+    private void LoadPageData(SqlConnection con, bool applySelectedReturnValues = false)
     {
         ApprovedClaims.Clear();
         RegisteredUsers.Clear();
-
-        using var con = new SqlConnection(_connectionString);
-        con.Open();
-
-        IsActiveStaff(con, StaffUserId);
 
         const string usersSql = @"
             SELECT u.user_id, u.name
@@ -415,7 +632,7 @@ public class ScheduleRecordItemModel : PageModel
                 RegisteredUsers.Add(new UserOption
                 {
                     UserId = Convert.ToInt32(usersReader["user_id"]),
-                    Name = usersReader["name"]?.ToString() ?? ""
+                    Name = usersReader["name"]?.ToString() ?? string.Empty
                 });
             }
         }
@@ -423,12 +640,12 @@ public class ScheduleRecordItemModel : PageModel
         const string claimsSql = @"
             SELECT
                 c.claim_id,
+                c.found_id,
                 c.claim_status,
                 c.claimant_user_id,
                 fr.item_name,
                 fr.report_status AS found_status,
                 u.name AS claimant_name,
-                ir.return_id,
                 ir.scheduled_collection_date,
                 ir.collection_location,
                 ir.return_date,
@@ -446,10 +663,11 @@ public class ScheduleRecordItemModel : PageModel
             while (reader.Read())
             {
                 var claimId = Convert.ToInt32(reader["claim_id"]);
-                var itemName = reader["item_name"]?.ToString() ?? "";
-                var claimantName = reader["claimant_name"]?.ToString() ?? "";
+                var foundId = Convert.ToInt32(reader["found_id"]);
+                var itemName = reader["item_name"]?.ToString() ?? string.Empty;
+                var claimantName = reader["claimant_name"]?.ToString() ?? string.Empty;
                 var claimantUserId = Convert.ToInt32(reader["claimant_user_id"]);
-                var foundStatus = reader["found_status"]?.ToString() ?? "";
+                var foundStatus = reader["found_status"]?.ToString() ?? string.Empty;
 
                 DateTime? schedDate = reader["scheduled_collection_date"] is DateTime sd ? sd : null;
                 var location = reader["collection_location"]?.ToString();
@@ -478,6 +696,7 @@ public class ScheduleRecordItemModel : PageModel
                 {
                     ClaimId = claimId,
                     ClaimCode = $"CL-{claimId:D4}",
+                    FoundId = foundId,
                     ItemName = itemName,
                     ClaimantName = claimantName,
                     ClaimantUserId = claimantUserId,
@@ -496,7 +715,9 @@ public class ScheduleRecordItemModel : PageModel
         {
             var selected = ApprovedClaims.FirstOrDefault(x => x.ClaimId == SelectedClaimId) ?? ApprovedClaims[0];
             SelectedClaimId = selected.ClaimId;
+            SelectedClaimantUserId = selected.ClaimantUserId;
             SelectedClaimLabel = $"{selected.ClaimCode} — {selected.ItemName} ({selected.ClaimantName})";
+            IsSelectedCompleted = selected.ReturnDate.HasValue;
 
             if (RecipientUserId <= 0 || applySelectedReturnValues)
             {
@@ -505,20 +726,6 @@ public class ScheduleRecordItemModel : PageModel
 
             if (applySelectedReturnValues)
             {
-                if (selected.ScheduledDate.HasValue)
-                {
-                    ScheduledCollectionDate = selected.ScheduledDate.Value;
-                }
-
-                if (!string.IsNullOrWhiteSpace(selected.CollectionLocation))
-                {
-                    CollectionLocation = selected.CollectionLocation;
-                }
-
-                if (selected.ReturnDate.HasValue)
-                {
-                    ReturnDate = selected.ReturnDate.Value;
-                }
                 var now = DateTime.Now;
                 var cleanNow = new DateTime(now.Year, now.Month, now.Day, now.Hour, now.Minute, 0);
 
@@ -527,12 +734,20 @@ public class ScheduleRecordItemModel : PageModel
                 CollectionLocation = selected.CollectionLocation;
             }
         }
+        else
+        {
+            SelectedClaimId = 0;
+            SelectedClaimantUserId = 0;
+            SelectedClaimLabel = string.Empty;
+            IsSelectedCompleted = false;
+        }
     }
 
     public class ApprovedClaimReturnRow
     {
         public int ClaimId { get; set; }
         public string ClaimCode { get; set; } = string.Empty;
+        public int FoundId { get; set; }
         public string ItemName { get; set; } = string.Empty;
         public string ClaimantName { get; set; } = string.Empty;
         public int ClaimantUserId { get; set; }

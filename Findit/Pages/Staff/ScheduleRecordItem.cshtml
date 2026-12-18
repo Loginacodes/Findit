@@ -2,229 +2,77 @@
 @model Findit.Pages.Staff.ScheduleRecordItemModel
 @{
     ViewData["Title"] = "Schedule & Record Return";
+    // Confirm exact keys/values against Pages/Shared/_Layout.cshtml when merging
+    ViewData["Active"] = "Returns";
+    ViewData["Role"] = "Staff";
+
+    var formsDisabled = Model.ApprovedClaims.Count == 0 || Model.IsSelectedCompleted;
 }
 
 <style>
-    :root,
+    :root {
+        --sr-bg: #f4f7fb;
+        --sr-card: #ffffff;
+        --sr-hover: #f8fafc;
+        --sr-input: #f8fafc;
+        --sr-head: #eef2f6;
+        --sr-head-text: #475569;
+        --sr-border: rgba(15, 23, 42, 0.1);
+        --sr-border-strong: rgba(15, 23, 42, 0.22);
+        --sr-text: #0f172a;
+        --sr-muted: #64748b;
+        --sr-link: #1d4ed8;
+        --sr-btn-bg: #0f172a;
+        --sr-btn-hover: #1e293b;
+        --sr-btn-text: #ffffff;
+        --sr-ok-bg: #dcfce7;
+        --sr-ok-border: #16a34a;
+        --sr-ok-text: #166534;
+        --sr-err-bg: #fee2e2;
+        --sr-err-border: #dc2626;
+        --sr-err-text: #991b1b;
+    }
+
     [data-theme="dark"] {
-        --bg-page: #07111e;
-        --bg-nav: #091627;
-        --bg-card: #0e1e33;
-        --bg-card-hover: #132742;
-        --bg-input: #091524;
-        --bg-pill-active: #173154;
-        --bg-table-head: #f3f5f8;
-        --text-table-head: #475569;
-        --border-subtle: rgba(148, 163, 184, 0.14);
-        --border-strong: rgba(148, 163, 184, 0.28);
-        --text-main: #f1f5f9;
-        --text-muted: #94a3b8;
-        --link-accent: #93c5fd;
-        --btn-ghost-bg: rgba(255, 255, 255, 0.04);
-        --btn-ghost-hover: rgba(255, 255, 255, 0.12);
-        --btn-solid-bg: #e2e8f0;
-        --btn-solid-hover: #ffffff;
-        --btn-solid-text: #0f172a;
-        --badge-approved-bg: #dcfce7;
-        --badge-approved-text: #166534;
-        --accent-blue: #2563eb;
-        --role-dot: #38bdf8;
+        --sr-bg: #07111e;
+        --sr-card: #0e1e33;
+        --sr-hover: #132742;
+        --sr-input: #091524;
+        --sr-head: #152842;
+        --sr-head-text: #cbd5e1;
+        --sr-border: rgba(148, 163, 184, 0.16);
+        --sr-border-strong: rgba(148, 163, 184, 0.3);
+        --sr-text: #f1f5f9;
+        --sr-muted: #94a3b8;
+        --sr-link: #93c5fd;
+        --sr-btn-bg: #e2e8f0;
+        --sr-btn-hover: #ffffff;
+        --sr-btn-text: #0f172a;
+        --sr-ok-bg: rgba(34, 197, 94, 0.16);
+        --sr-ok-border: rgba(34, 197, 94, 0.45);
+        --sr-ok-text: #86efac;
+        --sr-err-bg: rgba(239, 68, 68, 0.16);
+        --sr-err-border: rgba(239, 68, 68, 0.45);
+        --sr-err-text: #fca5a5;
     }
 
-    [data-theme="light"] {
-        --bg-page: #f4f7fb;
-        --bg-nav: #ffffff;
-        --bg-card: #ffffff;
-        --bg-card-hover: #f8fafc;
-        --bg-input: #f8fafc;
-        --bg-pill-active: #e8eef8;
-        --bg-table-head: #eef2f6;
-        --text-table-head: #475569;
-        --border-subtle: rgba(15, 23, 42, 0.1);
-        --border-strong: rgba(15, 23, 42, 0.22);
-        --text-main: #0f172a;
-        --text-muted: #64748b;
-        --link-accent: #1d4ed8;
-        --btn-ghost-bg: #f8fafc;
-        --btn-ghost-hover: #eef2f6;
-        --btn-solid-bg: #0f172a;
-        --btn-solid-hover: #1e293b;
-        --btn-solid-text: #ffffff;
-        --badge-approved-bg: #dcfce7;
-        --badge-approved-text: #166534;
-        --accent-blue: #2563eb;
-        --role-dot: #2563eb;
-    }
-
-    body > header,
-    body > footer {
-        display: none !important;
-    }
-
-    html, body {
-        margin: 0;
-        padding: 0;
-        background-color: var(--bg-page) !important;
-        color: var(--text-main) !important;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        min-height: 100vh;
-        transition: background-color 0.2s ease, color 0.2s ease;
-    }
-
-    .container,
-    .container-fluid,
-    main,
-    main.pb-3 {
-        max-width: 100% !important;
-        width: 100% !important;
-        padding: 0 !important;
-        margin: 0 !important;
-        background: transparent !important;
-    }
-
-    .findit-topnav {
-        background-color: var(--bg-nav);
-        border-bottom: 1px solid var(--border-subtle);
-        padding: 0.75rem 2rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1.5rem;
-        position: sticky;
-        top: 0;
-        z-index: 50;
-    }
-
-    .brand-group {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-        text-decoration: none;
-    }
-
-    .brand-icon {
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        background: var(--accent-blue);
-        color: #ffffff;
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
-    }
-
-    .brand-title {
-        font-size: 1rem;
-        font-weight: 700;
-        color: var(--text-main);
-        line-height: 1.1;
-    }
-
-    .brand-sub {
-        font-size: 0.62rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--text-muted);
-        font-weight: 600;
-    }
-
-    .nav-links {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        flex-wrap: wrap;
-    }
-
-    .nav-item-link {
-        color: var(--text-muted);
-        text-decoration: none;
-        font-size: 0.85rem;
-        font-weight: 500;
-        padding: 0.42rem 0.85rem;
-        border-radius: 8px;
-    }
-
-        .nav-item-link:hover {
-            color: var(--text-main);
-            background-color: var(--btn-ghost-hover);
-        }
-
-        .nav-item-link.active {
-            color: var(--text-main);
-            background-color: var(--bg-pill-active);
-        }
-
-    .nav-right {
-        display: flex;
-        align-items: center;
-        gap: 0.65rem;
-    }
-
-    .icon-btn {
-        width: 34px;
-        height: 34px;
-        border-radius: 8px;
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-muted);
-        display: grid;
-        place-items: center;
-        cursor: pointer;
-    }
-
-    [data-theme="dark"] .icon-moon,
-    [data-theme="light"] .icon-sun {
-        display: none;
-    }
-
-    .role-pill {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-main);
-        font-size: 0.8rem;
-        font-weight: 500;
-        padding: 0.38rem 0.85rem;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .role-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: var(--role-dot);
-    }
-
-    .logout-btn {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
-        color: var(--text-main);
-        font-size: 0.8rem;
-        font-weight: 500;
-        padding: 0.4rem 0.85rem;
-        border-radius: 8px;
-        text-decoration: none;
-    }
-
-    .page-shell {
+    .sr-shell {
         max-width: 1280px;
         margin: 0 auto;
-        padding: 1.75rem 1.5rem 3.5rem;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--sr-text);
     }
 
-    .page-title {
+    .sr-title {
         font-size: 1.75rem;
         font-weight: 700;
         margin: 0 0 1.15rem;
-        color: var(--text-main);
-        letter-spacing: -0.015em;
+        color: var(--sr-text);
     }
 
-    .selected-banner {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
+    .sr-selected-banner {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
         border-radius: 10px;
         padding: 0.72rem 1rem;
         margin-bottom: 1.1rem;
@@ -236,55 +84,46 @@
         flex-wrap: wrap;
     }
 
-    .selected-hint {
-        color: var(--text-muted);
-        font-size: 0.8rem;
-    }
-
-    .notice-banner {
-        background: var(--bg-card);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
-        padding: 0.75rem 1rem;
+    .sr-banner {
         border-radius: 10px;
-        font-size: 0.85rem;
+        padding: 0.78rem 1rem;
+        font-size: 0.86rem;
         margin-bottom: 1.15rem;
+        border: 1px solid transparent;
     }
 
-    .error-banner {
-        background: rgba(239, 68, 68, 0.12);
-        border: 1px solid rgba(239, 68, 68, 0.45);
-        color: #fca5a5;
-        padding: 0.75rem 1rem;
-        border-radius: 10px;
-        font-size: 0.85rem;
-        margin-bottom: 1.15rem;
+    .sr-banner-ok {
+        background: var(--sr-ok-bg);
+        border-color: var(--sr-ok-border);
+        color: var(--sr-ok-text);
     }
 
-    [data-theme="light"] .error-banner {
-        color: #991b1b;
+    .sr-banner-err {
+        background: var(--sr-err-bg);
+        border-color: var(--sr-err-border);
+        color: var(--sr-err-text);
     }
 
-    .table-panel {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
+    .sr-table-panel {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
         border-radius: 12px;
         overflow-x: auto;
         margin-bottom: 1.35rem;
     }
 
-    .data-table {
+    .sr-table {
         width: 100%;
         border-collapse: collapse;
         text-align: left;
     }
 
-        .data-table thead {
-            background: var(--bg-table-head);
-            color: var(--text-table-head);
+        .sr-table thead {
+            background: var(--sr-head);
+            color: var(--sr-head-text);
         }
 
-        .data-table th {
+        .sr-table th {
             font-size: 0.7rem;
             font-weight: 700;
             letter-spacing: 0.06em;
@@ -293,43 +132,46 @@
             white-space: nowrap;
         }
 
-        .data-table td {
+        .sr-table td {
             padding: 0.82rem 1.05rem;
             font-size: 0.85rem;
-            color: var(--text-main);
-            border-top: 1px solid var(--border-subtle);
+            border-top: 1px solid var(--sr-border);
             vertical-align: middle;
         }
 
-        .data-table tbody tr.selected-row {
-            background: var(--bg-card-hover);
+        .sr-table tbody tr.sr-selected-row {
+            background: var(--sr-hover);
         }
 
-    .id-cell {
-        color: var(--link-accent);
+    .sr-id {
+        color: var(--sr-link);
         font-weight: 500;
-        font-variant-numeric: tabular-nums;
         white-space: nowrap;
+        text-decoration: none;
     }
 
-    .muted-cell {
-        color: var(--text-muted) !important;
+        .sr-id:hover {
+            text-decoration: underline;
+        }
+
+    .sr-muted {
+        color: var(--sr-muted);
     }
 
-    .status-badge {
+    .sr-badge {
         display: inline-block;
         padding: 0.22rem 0.65rem;
         border-radius: 999px;
-        font-size: 0.73rem;
+        font-size: 0.72rem;
         font-weight: 600;
-        background: var(--badge-approved-bg);
-        color: var(--badge-approved-text);
+        background: var(--sr-ok-bg);
+        color: var(--sr-ok-text);
     }
 
-    .btn-select {
-        background: var(--btn-ghost-bg);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
+    .sr-btn-select {
+        background: var(--sr-input);
+        border: 1px solid var(--sr-border-strong);
+        color: var(--sr-text);
         font-size: 0.78rem;
         font-weight: 500;
         padding: 0.34rem 0.85rem;
@@ -337,79 +179,83 @@
         cursor: pointer;
     }
 
-        .btn-select:hover {
-            background: var(--btn-solid-bg);
-            color: var(--btn-solid-text);
+        .sr-btn-select:hover {
+            background: var(--sr-btn-bg);
+            color: var(--sr-btn-text);
             border-color: transparent;
         }
 
-    .action-grid {
+    .sr-action-grid {
         display: grid;
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 1.25rem;
         margin-bottom: 0.85rem;
     }
 
-    .action-card {
-        background: var(--bg-card);
-        border: 1px solid var(--border-subtle);
+    .sr-card {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
         border-radius: 12px;
         padding: 1.35rem;
     }
 
-    .card-title {
+    .sr-card-title {
         font-size: 1rem;
         font-weight: 600;
-        color: var(--text-main);
-        margin: 0 0 1.05rem;
+        margin: 0 0 1rem;
     }
 
-    .field-group {
+    .sr-field {
         margin-bottom: 0.95rem;
     }
 
-    .field-label {
+    .sr-label {
         display: block;
         font-size: 0.68rem;
         font-weight: 700;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        color: var(--text-muted);
+        color: var(--sr-muted);
         margin-bottom: 0.38rem;
     }
 
-    .form-control-custom {
+    .sr-input {
         width: 100%;
         box-sizing: border-box;
-        background: var(--bg-input);
-        border: 1px solid var(--border-strong);
-        color: var(--text-main);
+        background: var(--sr-input);
+        border: 1px solid var(--sr-border-strong);
+        color: var(--sr-text);
         border-radius: 8px;
         padding: 0.58rem 0.8rem;
         font-size: 0.86rem;
-        outline: none;
     }
 
-        .form-control-custom:focus {
-            border-color: var(--accent-blue);
+        .sr-input:focus {
+            outline: none;
+            border-color: #2563eb;
         }
 
-    .handover-split {
+        .sr-input[readonly],
+        .sr-input:disabled {
+            opacity: 0.72;
+        }
+
+    .sr-handover-split {
         display: grid;
         grid-template-columns: 1fr 0.7fr;
         gap: 0.85rem;
     }
 
-    .helper-text {
+    .sr-helper {
         font-size: 0.78rem;
-        color: var(--text-muted);
+        color: var(--sr-muted);
         margin: 0.25rem 0 1rem;
     }
 
-    .btn-primary-action {
+    .sr-btn {
         width: 100%;
-        background: var(--btn-solid-bg);
-        color: var(--btn-solid-text);
+        background: var(--sr-btn-bg);
+        color: var(--sr-btn-text);
         border: none;
         border-radius: 8px;
         padding: 0.62rem 1rem;
@@ -418,108 +264,56 @@
         cursor: pointer;
     }
 
-        .btn-primary-action:hover {
-            background: var(--btn-solid-hover);
+        .sr-btn:hover:not(:disabled) {
+            background: var(--sr-btn-hover);
         }
 
-    .footnote {
+        .sr-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    .sr-footnote {
         font-size: 0.78rem;
-        color: var(--text-muted);
+        color: var(--sr-muted);
         margin: 0;
     }
 
     @@media (max-width: 960px) {
-        .action-grid,
-        .handover-split {
+        .sr-action-grid,
+        .sr-handover-split {
             grid-template-columns: 1fr;
         }
     }
 </style>
 
-<script>
-    (function () {
-        const savedTheme = localStorage.getItem("findit-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", savedTheme);
-    })();
-</script>
-
-<header class="findit-topnav">
-    <a class="brand-group" asp-page="/Staff/StaffHome">
-        <span class="brand-icon" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
-        </span>
-        <span>
-            <div class="brand-title">FindIt</div>
-            <div class="brand-sub">Lost &amp; Found</div>
-        </span>
-    </a>
-
-    <nav class="nav-links" aria-label="Staff navigation">
-        <a class="nav-item-link" asp-page="/Staff/StaffHome">Home</a>
-        <a class="nav-item-link" asp-page="/Staff/RecordRecievedItem">Storage</a>
-        <a class="nav-item-link" asp-page="/Staff/ItemMatches">Matches</a>
-        <a class="nav-item-link" asp-page="/Staff/ItemClaims">Claims</a>
-        <a class="nav-item-link active" asp-page="/Staff/ScheduleRecordItem">Returns</a>
-    </nav>
-
-    <div class="nav-right">
-        <button type="button" class="icon-btn" title="Notifications" aria-label="Notifications">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-        </button>
-
-        <button type="button" id="themeToggle" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">
-            <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4"></circle>
-                <path d="M12 2v2"></path>
-                <path d="M12 20v2"></path>
-                <path d="m4.93 4.93 1.41 1.41"></path>
-                <path d="m17.66 17.66 1.41 1.41"></path>
-                <path d="M2 12h2"></path>
-                <path d="M20 12h2"></path>
-                <path d="m6.34 17.66-1.41 1.41"></path>
-                <path d="m19.07 4.93-1.41 1.41"></path>
-            </svg>
-            <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-            </svg>
-        </button>
-
-        <span class="role-pill">
-            <span class="role-dot"></span>
-            @Model.LoggedInStaff
-        </span>
-        <a class="logout-btn" asp-page="/Index">Logout</a>
-    </div>
-</header>
-
-<main class="page-shell">
-    <h1 class="page-title">Item returns</h1>
+<div class="sr-shell">
+    <h1 class="sr-title">Item returns</h1>
 
     @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
     {
-        <div class="error-banner">@Model.ErrorMessage</div>
+        <div class="sr-banner sr-banner-err">@Model.ErrorMessage</div>
     }
 
     @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
     {
-        <div class="notice-banner">@Model.StatusMessage</div>
+        <div class="sr-banner sr-banner-ok">@Model.StatusMessage</div>
     }
 
-    <div class="selected-banner">
+    <div class="sr-selected-banner">
         <div>
-            Selected claim: <strong>@(string.IsNullOrWhiteSpace(Model.SelectedClaimLabel) ? "None available" : Model.SelectedClaimLabel)</strong>
+            Selected claim:
+            <strong>@(string.IsNullOrWhiteSpace(Model.SelectedClaimLabel) ? "None available" : Model.SelectedClaimLabel)</strong>
+            @if (Model.IsSelectedCompleted)
+            {
+                <span class="sr-badge" style="margin-left:0.5rem;">Return completed</span>
+            }
         </div>
-        <div class="selected-hint">Click <strong>Select</strong> on any approved claim to update both panels below.</div>
+        <div class="sr-muted" style="font-size:0.8rem;">Click <strong>Select</strong> on any approved claim to update both panels below.</div>
     </div>
 
-    <div class="table-panel">
-        <table class="data-table">
+    <div class="sr-table-panel">
+        <table class="sr-table">
             <thead>
                 <tr>
                     <th>Claim ID</th>
@@ -534,7 +328,7 @@
                 @if (Model.ApprovedClaims.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="muted-cell">No approved claims available for return scheduling.</td>
+                        <td colspan="6" class="sr-muted">No approved claims available for return scheduling.</td>
                     </tr>
                 }
                 else
@@ -542,16 +336,18 @@
                     @foreach (var row in Model.ApprovedClaims)
                     {
                         var isSelected = row.ClaimId == Model.SelectedClaimId;
-                        <tr class="@(isSelected ? "selected-row" : "")">
-                            <td class="id-cell">@row.ClaimCode</td>
-                            <td>@row.ItemName</td>
-                            <td class="muted-cell">@row.ClaimantName</td>
-                            <td><span class="status-badge">@row.ClaimStatus</span></td>
-                            <td class="muted-cell">@row.CollectionSummary</td>
+                        <tr class="@(isSelected ? "sr-selected-row" : "")">
+                            <td class="sr-id">@row.ClaimCode</td>
+                            <td>
+                                <a class="sr-id" asp-page="/Staff/FoundReportHistory" asp-route-foundId="@row.FoundId">@row.ItemName</a>
+                            </td>
+                            <td class="sr-muted">@row.ClaimantName</td>
+                            <td><span class="sr-badge">@row.ClaimStatus</span></td>
+                            <td class="sr-muted">@row.CollectionSummary</td>
                             <td>
                                 <form method="post" asp-page-handler="SelectClaim" style="display:inline;">
                                     <input type="hidden" name="claimId" value="@row.ClaimId" />
-                                    <button type="submit" class="btn-select">Select</button>
+                                    <button type="submit" class="sr-btn-select">Select</button>
                                 </form>
                             </td>
                         </tr>
@@ -561,72 +357,74 @@
         </table>
     </div>
 
-    <div class="action-grid">
-        <section class="action-card" aria-label="Schedule collection">
-            <h2 class="card-title">1. Schedule collection</h2>
+    <div class="sr-action-grid">
+        <section class="sr-card" aria-label="Schedule collection">
+            <h2 class="sr-card-title">1. Schedule collection</h2>
 
             <form method="post" asp-page-handler="ScheduleCollection">
                 <input type="hidden" asp-for="SelectedClaimId" />
 
-                <div class="field-group">
-                    <label asp-for="ScheduledCollectionDate" class="field-label">Scheduled collection date</label>
-                    <input asp-for="ScheduledCollectionDate" type="datetime-local" class="form-control-custom" />
+                <div class="sr-field">
+                    <label asp-for="ScheduledCollectionDate" class="sr-label">Scheduled collection date</label>
+                    <input asp-for="ScheduledCollectionDate" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="sr-input" disabled="@formsDisabled" />
                 </div>
 
-                <div class="field-group">
-                    <label asp-for="CollectionLocation" class="field-label">Collection location</label>
-                    <input asp-for="CollectionLocation" type="text" class="form-control-custom" placeholder="e.g. Lost &amp; Found office" />
+                <div class="sr-field">
+                    <label asp-for="CollectionLocation" class="sr-label">Collection location</label>
+                    <input asp-for="CollectionLocation" type="text" maxlength="200" class="sr-input" placeholder="e.g. Lost &amp; Found office" disabled="@formsDisabled" />
                 </div>
 
-                <p class="helper-text">The claimant is notified of the collection time and place.</p>
+                <p class="sr-helper">
+                    @(Model.IsSelectedCompleted
+                        ? "This return is already completed and cannot be rescheduled."
+                        : "The claimant is notified of the collection time and place.")
+                </p>
 
-                <button type="submit" class="btn-primary-action">Schedule Collection</button>
+                <button type="submit" class="sr-btn" disabled="@formsDisabled">Schedule Collection</button>
             </form>
         </section>
 
-        <section class="action-card" aria-label="Confirm handover">
-            <h2 class="card-title">2. Confirm handover</h2>
+        <section class="sr-card" aria-label="Confirm handover">
+            <h2 class="sr-card-title">2. Confirm handover</h2>
 
             <form method="post" asp-page-handler="ConfirmHandover">
                 <input type="hidden" asp-for="SelectedClaimId" />
                 <input type="hidden" asp-for="CollectionLocation" />
 
-                <div class="field-group">
-                    <label asp-for="RecipientUserId" class="field-label">Received by (registered user)</label>
-                    <select asp-for="RecipientUserId" class="form-control-custom">
+                <div class="sr-field">
+                    <label asp-for="RecipientUserId" class="sr-label">Received by (registered user)</label>
+                    <select asp-for="RecipientUserId" class="sr-input" disabled="@formsDisabled">
                         @foreach (var user in Model.RegisteredUsers)
                         {
-                            <option value="@user.UserId">@user.Name (@Model.SelectedClaimLabel)</option>
+                            var label = user.UserId == Model.SelectedClaimantUserId
+                                ? $"{user.Name} (claimant)"
+                                : user.Name;
+                            <option value="@user.UserId">@label</option>
                         }
                     </select>
                 </div>
 
-                <div class="handover-split field-group">
+                <div class="sr-handover-split sr-field">
                     <div>
-                        <label asp-for="ReturnDate" class="field-label">Return date</label>
-                        <input asp-for="ReturnDate" type="datetime-local" class="form-control-custom" />
+                        <label asp-for="ReturnDate" class="sr-label">Return date</label>
+                        <input asp-for="ReturnDate" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="sr-input" disabled="@formsDisabled" />
                     </div>
                     <div>
-                        <label class="field-label">Handled by</label>
-                        <input type="text" class="form-control-custom" value="@Model.LoggedInStaff" readonly />
+                        <label class="sr-label">Handled by</label>
+                        <input type="text" class="sr-input" value="@Model.LoggedInStaff" readonly />
                     </div>
                 </div>
 
-                <p class="helper-text">Confirming sets the found report to returned.</p>
+                <p class="sr-helper">
+                    @(Model.IsSelectedCompleted
+                        ? "This handover is already recorded and locked."
+                        : "Confirming sets the found report to returned and resolves any matched lost report for the claimant.")
+                </p>
 
-                <button type="submit" class="btn-primary-action">Confirm Handover</button>
+                <button type="submit" class="sr-btn" disabled="@formsDisabled">Confirm Handover</button>
             </form>
         </section>
     </div>
 
-    <p class="footnote">Each approved claim can have only one item return.</p>
-</main>
-
-<script>
-    document.getElementById("themeToggle")?.addEventListener("click", function () {
-        const current = document.documentElement.getAttribute("data-theme") || "dark";
-        const next = current === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        localStorage.setItem("findit-theme", next);
-    });
-</script>
+    <p class="sr-footnote">Each approved claim can have only one item return.</p>
+</div>
