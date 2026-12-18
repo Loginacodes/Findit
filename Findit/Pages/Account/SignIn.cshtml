@@ -1,0 +1,53 @@
+﻿@page
+@model Findit.Pages.Account.SignInModel
+@{
+    ViewData["Title"] = "Sign In";
+}
+
+<div class="auth-split">
+    <div class="auth-left"></div>
+    <div class="auth-right">
+        <div class="auth-top-bar">
+            <span>✦ ZEWAIL CITY • FINDIT</span>
+            <button type="button" class="theme-toggle" onclick="document.body.classList.toggle('light-mode')">
+                ☀ Light / Dark Mode
+            </button>
+        </div>
+
+        <div class="auth-card">
+            <div class="auth-icons">▣ &nbsp; 🔍</div>
+            <h2>Sign In</h2>
+            <p class="auth-subtitle">Access your Zewail City account to continue</p>
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger py-2">@Model.ErrorMessage</div>
+            }
+
+            <form method="post">
+                <label>UNIVERSITY EMAIL ADDRESS</label>
+                <div class="input-group-custom">
+                    <input asp-for="Email" type="email" placeholder="University Email Address" required />
+                    <span class="input-addon">@@zewailcity.edu.eg</span>
+                </div>
+
+                <label>PASSWORD</label>
+                <input asp-for="Password" type="password" placeholder="••••••••" required />
+
+               <div class="auth-row" style="justify-content: flex-end;">
+    <a asp-page="/Account/ForgotPassword" class="link-blue">Forgot Password?</a>
+</div>
+
+                <button type="submit" class="btn-blue">➔ &nbsp; Sign In</button>
+                <div class="divider">or</div>
+                <a asp-page="/Account/CreateAccount" class="btn-dark-outline">👤 &nbsp; Create New Account</a>
+            </form>
+
+            <div class="auth-footer-note">
+                Use your official university account ending in @@zewailcity.edu.eg
+            </div>
+        </div>
+
+        <div class="copyright-bar">© 2026 Zewail City • FindIt Lost &amp; Found</div>
+    </div>
+</div>
