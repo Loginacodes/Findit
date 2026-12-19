@@ -1,3 +1,5 @@
+using System.Data;
+using Findit.Data;
 using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -5,13 +7,14 @@ using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Claims
 {
+    // Screen 17/31 - Matches (Staff + Administrator)
     public class MatchesModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private readonly ClaimsData data;
 
-        public MatchesModel(IConfiguration config)
+        public MatchesModel(DB db)
         {
-            _config = config;
+            data = new ClaimsData(db);
         }
 
         [BindProperty(SupportsGet = true)]
@@ -26,14 +29,14 @@ namespace Findit.Pages.Claims
         [BindProperty]
         public DateTime MatchDate { get; set; } = DateTime.Today;
 
-        public List<OptionItem> LostReports { get; set; } = new();
-        public List<OptionItem> FoundReports { get; set; } = new();
-        public List<MatchRow> AllMatches { get; set; } = new();
+        public List<OptionItem> LostReports { get; set; } = new List<OptionItem>();
+        public List<OptionItem> FoundReports { get; set; } = new List<OptionItem>();
+        public List<MatchRow> AllMatches { get; set; } = new List<MatchRow>();
 
         public IActionResult OnGet()
         {
-            // el saf7a di mshtaraka ben el staff w el admin
-            var guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
+            // Shared screen for Staff Members and Administrators
+            IActionResult? guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
             if (guard != null) return guard;
 
             LoadDropdowns();
@@ -41,10 +44,10 @@ namespace Findit.Pages.Claims
             return Page();
         }
 
-        // create match gdeda b status suggested
+        // Create a new match with initial status 'suggested'
         public IActionResult OnPostCreate()
         {
-            var guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
             if (guard != null) return guard;
 
             if (SelectedLostId <= 0 || SelectedFoundId <= 0)
@@ -53,94 +56,99 @@ namespace Findit.Pages.Claims
                 return RedirectToPage(new { StatusFilter });
             }
 
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            // bnt2aked en el match di msh mawgoda abl keda
-            using (var chk = new SqlCommand("SELECT COUNT(*) FROM matches WHERE lost_id = @lid AND found_id = @fid", conn))
+            if (MatchDate == default || MatchDate.Date > DateTime.Today)
             {
-                chk.Parameters.AddWithValue("@lid", SelectedLostId);
-                chk.Parameters.AddWithValue("@fid", SelectedFoundId);
-                if ((int)chk.ExecuteScalar()! > 0)
-                {
-                    TempData["ErrorMessage"] = "This lost and found pair is already matched.";
-                    return RedirectToPage(new { StatusFilter });
-                }
+                TempData["ErrorMessage"] = "Match date must be a valid date and cannot be in the future.";
+                return RedirectToPage(new { StatusFilter });
             }
 
-            using (var ins = new SqlCommand(@"
-                INSERT INTO matches (lost_id, found_id, match_date, match_status)
-                VALUES (@lid, @fid, @dt, 'suggested')", conn))
+            // Check if this lost/found pair already exists in matches
+            int existing = data.Count(
+                "SELECT COUNT(*) FROM matches WHERE lost_id = @lid AND found_id = @fid",
+                ClaimsData.P("@lid", SelectedLostId),
+                ClaimsData.P("@fid", SelectedFoundId));
+
+            if (existing > 0)
             {
-                ins.Parameters.AddWithValue("@lid", SelectedLostId);
-                ins.Parameters.AddWithValue("@fid", SelectedFoundId);
-                ins.Parameters.AddWithValue("@dt", MatchDate.Date);
-                ins.ExecuteNonQuery();
+                TempData["ErrorMessage"] = "This lost and found pair is already matched.";
+                return RedirectToPage(new { StatusFilter });
+            }
+
+            string insertSql = @"
+                INSERT INTO matches (lost_id, found_id, match_date, match_status)
+                VALUES (@lid, @fid, @dt, 'suggested')";
+
+            int inserted = data.Execute(insertSql,
+                ClaimsData.P("@lid", SelectedLostId),
+                ClaimsData.P("@fid", SelectedFoundId),
+                ClaimsData.P("@dt", MatchDate.Date));
+
+            if (data.LastError != "" || inserted == 0)
+            {
+                TempData["ErrorMessage"] = "Could not create match.";
+                return RedirectToPage(new { StatusFilter });
             }
 
             TempData["SuccessMessage"] = "Match created as suggested.";
             return RedirectToPage(new { StatusFilter });
         }
 
-        // confirm aw reject lel match
+        // Confirm or reject an existing match
         public IActionResult OnPostUpdateStatus(int lostId, int foundId, string newStatus)
         {
-            var guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleStaffMember, Access.RoleAdministrator);
             if (guard != null) return guard;
 
-            if (newStatus != "confirmed" && newStatus != "rejected")
-                return RedirectToPage(new { StatusFilter });
-
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            using (var cmd = new SqlCommand(
-                "UPDATE matches SET match_status = @st WHERE lost_id = @lid AND found_id = @fid", conn))
+            if (lostId <= 0 || foundId <= 0)
             {
-                cmd.Parameters.AddWithValue("@st", newStatus);
-                cmd.Parameters.AddWithValue("@lid", lostId);
-                cmd.Parameters.AddWithValue("@fid", foundId);
-                cmd.ExecuteNonQuery();
+                TempData["ErrorMessage"] = "Invalid lost or found report ID.";
+                return RedirectToPage(new { StatusFilter });
             }
 
-            // law confirmed n7adeth el lost_report w neb3at notification l sa7bo
+            if (newStatus != "confirmed" && newStatus != "rejected")
+            {
+                TempData["ErrorMessage"] = "Invalid match status.";
+                return RedirectToPage(new { StatusFilter });
+            }
+
+            int updated = data.Execute(
+                "UPDATE matches SET match_status = @st WHERE lost_id = @lid AND found_id = @fid AND match_status <> @st",
+                ClaimsData.P("@st", newStatus),
+                ClaimsData.P("@lid", lostId),
+                ClaimsData.P("@fid", foundId));
+
+            if (data.LastError != "" || updated == 0)
+            {
+                TempData["ErrorMessage"] = "Match not found or already has this status.";
+                return RedirectToPage(new { StatusFilter });
+            }
+
+            // If confirmed, update the lost report status and notify its owner
             if (newStatus == "confirmed")
             {
-                using (var upLost = new SqlCommand(
-                    "UPDATE lost_report SET report_status = 'matched' WHERE lost_id = @lid AND report_status = 'approved'", conn))
-                {
-                    upLost.Parameters.AddWithValue("@lid", lostId);
-                    upLost.ExecuteNonQuery();
-                }
+                data.Execute(
+                    "UPDATE lost_report SET report_status = 'matched' WHERE lost_id = @lid AND report_status = 'approved'",
+                    ClaimsData.P("@lid", lostId));
 
-                int? ownerId = null;
-                string lostName = "";
-                using (var getOwner = new SqlCommand("SELECT user_id, item_name FROM lost_report WHERE lost_id = @lid", conn))
-                {
-                    getOwner.Parameters.AddWithValue("@lid", lostId);
-                    using var r = getOwner.ExecuteReader();
-                    if (r.Read())
-                    {
-                        ownerId = Convert.ToInt32(r["user_id"]);
-                        lostName = r["item_name"].ToString() ?? "";
-                    }
-                }
+                DataTable ownerTable = data.Read(
+                    "SELECT user_id, item_name FROM lost_report WHERE lost_id = @lid",
+                    ClaimsData.P("@lid", lostId));
 
-                if (ownerId.HasValue)
+                if (ownerTable.Rows.Count > 0)
                 {
-                    int nextNotifId;
-                    using (var nid = new SqlCommand("SELECT ISNULL(MAX(notification_id), 500) + 1 FROM notification", conn))
-                        nextNotifId = Convert.ToInt32(nid.ExecuteScalar());
+                    int ownerId = Convert.ToInt32(ownerTable.Rows[0]["user_id"]);
+                    string lostName = ownerTable.Rows[0]["item_name"].ToString() ?? "";
 
-                    using var insNotif = new SqlCommand(@"
+                    int nextNotifId = data.Count("SELECT ISNULL(MAX(notification_id), 500) + 1 FROM notification");
+
+                    string notifSql = @"
                         INSERT INTO notification (notification_id, type, message, sent_on, user_id)
-                        VALUES (@nid, 'potential_match', @msg, GETDATE(), @uid)", conn);
-                    insNotif.Parameters.AddWithValue("@nid", nextNotifId);
-                    insNotif.Parameters.AddWithValue("@msg", $"A match was confirmed for your lost item: {lostName} (FR-{foundId}).");
-                    insNotif.Parameters.AddWithValue("@uid", ownerId.Value);
-                    insNotif.ExecuteNonQuery();
+                        VALUES (@nid, 'potential_match', @msg, GETDATE(), @uid)";
+
+                    data.Execute(notifSql,
+                        ClaimsData.P("@nid", nextNotifId),
+                        ClaimsData.P("@msg", $"A match was confirmed for your lost item: {lostName} (FR-{foundId})."),
+                        ClaimsData.P("@uid", ownerId));
                 }
             }
 
@@ -150,45 +158,35 @@ namespace Findit.Pages.Claims
 
         private void LoadDropdowns()
         {
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
+            DataTable lostTable = data.Read(
+                "SELECT lost_id, item_name FROM lost_report WHERE report_status IN ('approved', 'matched', 'pending_review') ORDER BY lost_id DESC");
 
-            using (var cmd = new SqlCommand(
-                "SELECT lost_id, item_name FROM lost_report WHERE report_status IN ('approved', 'matched', 'pending_review') ORDER BY lost_id DESC", conn))
-            using (var r = cmd.ExecuteReader())
+            for (int i = 0; i < lostTable.Rows.Count; i++)
             {
-                while (r.Read())
+                DataRow r = lostTable.Rows[i];
+                LostReports.Add(new OptionItem
                 {
-                    LostReports.Add(new OptionItem
-                    {
-                        Id = Convert.ToInt32(r["lost_id"]),
-                        Label = $"LR-{r["lost_id"]} — {r["item_name"]}"
-                    });
-                }
+                    Id = Convert.ToInt32(r["lost_id"]),
+                    Label = $"LR-{r["lost_id"]} — {r["item_name"]}"
+                });
             }
 
-            using (var cmd = new SqlCommand(
-                "SELECT found_id, item_name FROM found_report WHERE report_status IN ('approved', 'in_storage') ORDER BY found_id DESC", conn))
-            using (var r = cmd.ExecuteReader())
+            DataTable foundTable = data.Read(
+                "SELECT found_id, item_name FROM found_report WHERE report_status IN ('approved', 'in_storage') ORDER BY found_id DESC");
+
+            for (int i = 0; i < foundTable.Rows.Count; i++)
             {
-                while (r.Read())
+                DataRow r = foundTable.Rows[i];
+                FoundReports.Add(new OptionItem
                 {
-                    FoundReports.Add(new OptionItem
-                    {
-                        Id = Convert.ToInt32(r["found_id"]),
-                        Label = $"FR-{r["found_id"]} — {r["item_name"]}"
-                    });
-                }
+                    Id = Convert.ToInt32(r["found_id"]),
+                    Label = $"FR-{r["found_id"]} — {r["item_name"]}"
+                });
             }
         }
 
         private void LoadMatches()
         {
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
             string sql = @"
                 SELECT m.lost_id, lr.item_name AS lost_item,
                        m.found_id, fr.item_name AS found_item,
@@ -197,18 +195,20 @@ namespace Findit.Pages.Claims
                 JOIN lost_report lr ON m.lost_id = lr.lost_id
                 JOIN found_report fr ON m.found_id = fr.found_id";
 
+            List<SqlParameter> parameters = new List<SqlParameter>();
             if (StatusFilter == "suggested" || StatusFilter == "confirmed" || StatusFilter == "rejected")
+            {
                 sql += " WHERE m.match_status = @st";
+                parameters.Add(ClaimsData.P("@st", StatusFilter));
+            }
 
             sql += " ORDER BY m.match_date DESC";
 
-            using var cmd = new SqlCommand(sql, conn);
-            if (StatusFilter == "suggested" || StatusFilter == "confirmed" || StatusFilter == "rejected")
-                cmd.Parameters.AddWithValue("@st", StatusFilter);
+            DataTable dt = data.Read(sql, parameters.ToArray());
 
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            for (int i = 0; i < dt.Rows.Count; i++)
             {
+                DataRow r = dt.Rows[i];
                 AllMatches.Add(new MatchRow
                 {
                     LostId = Convert.ToInt32(r["lost_id"]),

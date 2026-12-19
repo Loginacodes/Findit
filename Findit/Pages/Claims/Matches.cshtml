@@ -2,6 +2,9 @@
 @model Findit.Pages.Claims.MatchesModel
 @{
     ViewData["Title"] = "Matches";
+    var role = Findit.Helpers.Access.GetRole(HttpContext);
+    ViewData["Role"] = role == Findit.Helpers.Access.RoleAdministrator ? "Admin" : "Staff";
+    ViewData["Active"] = role == Findit.Helpers.Access.RoleAdministrator ? "Admin" : "Matches";
 }
 
 <h3 class="fw-semibold mb-3">Matches</h3>
