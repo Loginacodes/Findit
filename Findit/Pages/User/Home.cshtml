@@ -1,0 +1,46 @@
+@page
+@model Findit.Pages.User.HomeModel
+@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- banner -->
+<section class="hero mb-4">
+    <h2 class="fw-semibold mb-1">Lost something? Found something?</h2>
+    <p class="text-muted mb-3">Report it here, or browse what other people have reported.</p>
+    <a asp-page="/User/Browse" class="btn btn-sm btn-secondary px-3">Browse items</a>
+</section>
+
+<!-- two shortcuts: report lost / report found -->
+<h5 class="fw-semibold mb-3">Create a report</h5>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="simple-card h-100 d-flex flex-column">
+            <h6 class="fw-semibold">Report a lost item</h6>
+            <p class="text-muted small">Tell us what you lost and where you last saw it.</p>
+            <a asp-page="/User/ReportLost" class="btn btn-sm btn-secondary px-4 mt-auto align-self-start">Open</a>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="simple-card h-100 d-flex flex-column">
+            <h6 class="fw-semibold">Report a found item</h6>
+            <p class="text-muted small">Found something? Describe it and hand it to the Lost &amp; Found office.</p>
+            <a asp-page="/User/ReportFound" class="btn btn-sm btn-secondary px-4 mt-auto align-self-start">Open</a>
+        </div>
+    </div>
+</div>
+
+<!-- latest approved reports -->
+<h5 class="fw-semibold mb-3">Recently reported</h5>
+
+@if (Model.Recent.Count == 0)
+{
+    <div class="simple-card text-center text-muted">No reports have been published yet.</div>
+}
+else
+{
+    @foreach (var card in Model.Recent)
+    {
+        <partial name="_ReportCard" model="card" />
+    }
+}

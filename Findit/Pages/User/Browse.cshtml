@@ -1,0 +1,75 @@
+@page
+@model Findit.Pages.User.BrowseModel
+@{
+    ViewData["Title"] = "Browse Items";
+}
+
+<h3 class="fw-semibold mb-3">Browse items</h3>
+
+<!-- filter box (GET form: the filters appear in the URL) -->
+<form method="get" class="simple-card mb-4">
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm"
+                   placeholder="Search by item name or keyword" />
+        </div>
+        <div class="col-md-3">
+            <select name="type" class="form-select form-select-sm">
+                <option value="">Type (Lost / Found)</option>
+                <option value="Lost" selected="@(Model.ReportType == "Lost")">Lost</option>
+                <option value="Found" selected="@(Model.ReportType == "Found")">Found</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <select name="CategoryId" class="form-select form-select-sm">
+                <option value="">Category</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="field-label d-block">Location</label>
+            <select name="Building" class="form-select form-select-sm">
+                <option value="">All buildings</option>
+                @foreach (var b in Model.Buildings)
+                {
+                    <option value="@b" selected="@(Model.Building == b)">@b</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="field-label d-block">Date reported</label>
+            <select name="DatePeriod" class="form-select form-select-sm">
+                <option value="">Any time</option>
+                <option value="today" selected="@(Model.DatePeriod == "today")">Today</option>
+                <option value="7" selected="@(Model.DatePeriod == "7")">Last 7 days</option>
+                <option value="30" selected="@(Model.DatePeriod == "30")">Last 30 days</option>
+                <option value="90" selected="@(Model.DatePeriod == "90")">Last 90 days</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-sm btn-secondary px-4">Search</button>
+        <a asp-page="/User/Browse" class="btn btn-sm btn-outline-secondary px-4">Clear Filters</a>
+    </div>
+</form>
+
+<h5 class="fw-semibold mb-3">Results <span class="text-muted fw-normal small">(@Model.Results.Count)</span></h5>
+
+@if (Model.Results.Count == 0)
+{
+    <div class="simple-card text-center text-muted">No items match your search.</div>
+}
+else
+{
+    @foreach (var card in Model.Results)
+    {
+        <partial name="_ReportCard" model="card" />
+    }
+}

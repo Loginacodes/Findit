@@ -1,0 +1,28 @@
+@model Findit.Pages.User.ReportCard
+@* One report row. Used by Home ("Recently reported") and Browse ("Results"). *@
+
+<div class="report-card">
+    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+    {
+        <img src="@Model.ImageUrl" alt="@Model.ItemName" class="report-thumb" />
+    }
+    else
+    {
+        <div class="report-thumb">No image</div>
+    }
+
+    <div class="flex-grow-1">
+        <div class="fw-semibold">@Model.ItemName <span class="text-muted fw-normal small">@Model.Prefix@Model.Id</span></div>
+        @if (Model.ShortDescription != "")
+        {
+            <div class="small">@Model.ShortDescription</div>
+        }
+        <div class="text-muted small">@Model.Category &middot; @Model.Location &middot; @Model.DateText</div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <span class="type-badge">@Model.Type</span>
+        <span class="status-pill status-@Model.Status">@Model.Status</span>
+        <a asp-page="/User/ItemDetails" asp-route-type="@Model.Type.ToLower()" asp-route-id="@Model.Id" class="btn btn-sm btn-secondary px-3">View</a>
+    </div>
+</div>
