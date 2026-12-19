@@ -24,7 +24,9 @@ namespace Findit.Pages.User
         // role of the signed-in person (stored in the session at sign in)
         public static string CurrentRole(HttpContext ctx)
         {
-            return ctx.Session.GetString("RoleName") ?? "";
+            return ctx.Session.GetString("RoleName")
+                ?? ctx.Session.GetString("UserRole")
+                ?? "";
         }
 
         // opens a connection using the DefaultConnection string from appsettings.json

@@ -6,7 +6,10 @@
     //    is only a fallback for pages that still set it by hand.
     //    No role at all = signed-out page (Sign In, Create Account...), so no links.
     // ---------------------------------------------------------------
-    string role = Context.Session.GetString("RoleName") ?? ViewData["Role"]?.ToString() ?? "";
+    string role = Context.Session.GetString("RoleName")
+               ?? Context.Session.GetString("UserRole")
+               ?? ViewData["Role"]?.ToString()
+               ?? "";
     bool isAdmin = role == "Administrator";
     bool isStaff = role == "Staff Member";
     bool isUser  = role == "Registered User";
@@ -19,18 +22,18 @@
 
     if (isAdmin)
     {
-        links.Add(("Home",  "/Admin/AdminHome",      new[] { "/Admin/AdminHome" }));
-        links.Add(("Admin", "/Admin/AdminWorkspace", new[] { "/Admin/AdminWorkspace", "/Admin/ItemReports", "/Admin/ReportReviewQueue",
-                                                              "/Admin/ReviewReport", "/Admin/Users", "/Admin/CategoriesLocations",
-                                                              "/Admin/EscalatedClaims", "/Admin/Statistics", "/Claims/Matches" }));
+        links.Add(("Home",  "/Admin/AdminHome", new[] { "/Admin/AdminHome" }));
+        links.Add(("Admin", "/Admin/Workspace", new[] { "/Admin/Workspace", "/Admin/ItemReports", "/Admin/ReportReviewQueue",
+                                                        "/Admin/ReviewReport", "/Admin/Users", "/Admin/CategoriesLocations",
+                                                        "/Staff/EscalatedClaims", "/Admin/Statistics", "/Claims/Matches" }));
     }
     else if (isStaff)
     {
-        links.Add(("Home",    "/Staff/StaffHome",           new[] { "/Staff/StaffHome" }));
-        links.Add(("Storage", "/Staff/RecordReceivedItem",  new[] { "/Staff/RecordReceivedItem", "/Staff/UnclaimedItems", "/Staff/FoundReportHistory" }));
-        links.Add(("Matches", "/Claims/Matches",            new[] { "/Claims/Matches" }));
-        links.Add(("Claims",  "/Claims/AssignedClaims",     new[] { "/Claims/AssignedClaims", "/Claims/VerifyClaim" }));
-        links.Add(("Returns", "/Staff/ScheduleRecordItem",  new[] { "/Staff/ScheduleRecordItem" }));
+        links.Add(("Home",    "/Staff/StaffHome",          new[] { "/Staff/StaffHome" }));
+        links.Add(("Storage", "/Staff/RecordRecievedItem", new[] { "/Staff/RecordRecievedItem", "/Staff/UnclaimedItems", "/Staff/FoundReportHistory" }));
+        links.Add(("Matches", "/Claims/Matches",           new[] { "/Claims/Matches" }));
+        links.Add(("Claims",  "/Claims/AssignedClaims",    new[] { "/Claims/AssignedClaims", "/Claims/VerifyClaim" }));
+        links.Add(("Returns", "/Staff/ScheduleRecordItem", new[] { "/Staff/ScheduleRecordItem" }));
     }
     else if (isUser)
     {
