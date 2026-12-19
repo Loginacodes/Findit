@@ -2,11 +2,13 @@
 @model Findit.Pages.Claims.AssignedClaimsModel
 @{
     ViewData["Title"] = "Assigned Claims";
+    ViewData["Role"] = "Staff";
+    ViewData["Active"] = "Claims";
 }
 
 <h3 class="fw-semibold mb-3">Assigned claims</h3>
 
-<!-- filter bar -->
+<!-- Filter bar -->
 <form method="get" class="row g-2 mb-3">
     <div class="col-md-5">
         <input type="text" name="Search" value="@Model.Search" class="form-control form-control-sm"
@@ -20,6 +22,7 @@
             <option value="escalated" selected="@(Model.StatusFilter == "escalated")">escalated</option>
             <option value="approved" selected="@(Model.StatusFilter == "approved")">approved</option>
             <option value="rejected" selected="@(Model.StatusFilter == "rejected")">rejected</option>
+            <option value="cancelled" selected="@(Model.StatusFilter == "cancelled")">cancelled</option>
         </select>
     </div>
     <div class="col-md-2">
@@ -32,7 +35,7 @@
     </div>
 </form>
 
-<!-- gadwal el assigned claims -->
+<!-- Assigned claims table -->
 <div class="border rounded bg-white">
     <table class="table table-hover align-middle mb-0">
         <thead class="table-light">
@@ -42,7 +45,7 @@
                 <th>Claimant</th>
                 <th>Claim Date</th>
                 <th>Status</th>
-                <th style="width:100px;"></th>
+                <th style="width:110px;"></th>
             </tr>
         </thead>
         <tbody>
@@ -56,6 +59,7 @@
             {
                 @foreach (var c in Model.Claims)
                 {
+                    bool canVerify = c.Status == "pending" || c.Status == "under_review";
                     <tr>
                         <td>CL-@c.ClaimId</td>
                         <td>@c.FoundItem</td>
@@ -63,7 +67,14 @@
                         <td>@c.ClaimDateText</td>
                         <td><span class="status-pill status-@c.Status">@c.Status</span></td>
                         <td class="text-end">
-                            <a asp-page="/Claims/VerifyClaim" asp-route-claimId="@c.ClaimId" class="btn btn-sm btn-secondary px-3">Verify</a>
+                            @if (canVerify)
+                            {
+                                <a asp-page="/Claims/VerifyClaim" asp-route-claimId="@c.ClaimId" class="btn btn-sm btn-secondary px-3">Verify</a>
+                            }
+                            else
+                            {
+                                <a asp-page="/Claims/VerifyClaim" asp-route-claimId="@c.ClaimId" class="btn btn-sm btn-outline-secondary px-3">View</a>
+                            }
                         </td>
                     </tr>
                 }

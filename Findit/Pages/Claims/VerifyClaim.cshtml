@@ -2,6 +2,8 @@
 @model Findit.Pages.Claims.VerifyClaimModel
 @{
     ViewData["Title"] = "Verify Claim";
+    ViewData["Role"] = "Staff";
+    ViewData["Active"] = "Claims";
 }
 
 <div class="mb-2">
@@ -32,7 +34,7 @@
 else
 {
     <div class="row g-3 mb-4">
-        <!-- el na7ya el shemal: bayanat el claim w el found item -->
+        <!-- Left column: Claim & Found item details -->
         <div class="col-md-6">
             <div class="simple-card h-100">
                 <h6 class="fw-semibold mb-3">Claim</h6>
@@ -88,60 +90,100 @@ else
             </div>
         </div>
 
-        <!-- el na7ya el yemeen: form el verification result -->
+        <!-- Right column: Verification decision form (only editable for pending / under_review) -->
         <div class="col-md-6">
-            <form method="post" asp-page-handler="Save" class="simple-card h-100">
-                <input type="hidden" asp-for="ClaimId" />
+            @if (Model.CanVerify)
+            {
+                <form method="post" asp-page-handler="Save" class="simple-card h-100">
+                    <input type="hidden" asp-for="ClaimId" />
 
-                <h6 class="fw-semibold mb-3">Verification result</h6>
+                    <h6 class="fw-semibold mb-3">Verification result</h6>
 
-                <div class="d-flex flex-wrap gap-3 mb-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="approved" id="resApproved" />
-                        <label class="form-check-label" for="resApproved">Approved</label>
+                    @if (Model.OtherActiveClaimsCount > 0)
+                    {
+                        <div class="alert alert-warning py-2" style="font-size:13px;">
+                            <strong>Disputed item:</strong> There @(Model.OtherActiveClaimsCount == 1 ? "is 1 other active/approved claim" : $"are {Model.OtherActiveClaimsCount} other active/approved claims") on FR-@Model.FoundId.
+                            Direct approval is blocked — please escalate to an Administrator.
+                        </div>
+                    }
+
+                    <div class="d-flex flex-wrap gap-3 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="VerificationResult" value="approved" id="resApproved" disabled="@(Model.OtherActiveClaimsCount > 0)" />
+                            <label class="form-check-label" for="resApproved">Approved</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="VerificationResult" value="rejected" id="resRejected" />
+                            <label class="form-check-label" for="resRejected">Rejected</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="VerificationResult" value="escalated" id="resEscalated" />
+                            <label class="form-check-label" for="resEscalated">Escalate to admin</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" asp-for="VerificationResult" value="more_info_needed" id="resMoreInfo" />
+                            <label class="form-check-label" for="resMoreInfo">More info needed</label>
+                        </div>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="rejected" id="resRejected" />
-                        <label class="form-check-label" for="resRejected">Rejected</label>
+
+                    <div class="mb-2">
+                        <label asp-for="Notes" class="field-label d-block">Notes</label>
+                        <textarea asp-for="Notes" rows="5" class="form-control"
+                                  placeholder="Write verification notes or reason for decision..."></textarea>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="escalated" id="resEscalated" />
-                        <label class="form-check-label" for="resEscalated">Escalate to admin</label>
+
+                    <p class="text-muted mb-3" style="font-size:12px;">
+                        Approve or reject non-disputed claims. Escalate disputed or uncertain cases.
+                    </p>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-secondary">Save Verification</button>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#contactInfo">
+                            Contact claimant
+                        </button>
                     </div>
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" asp-for="VerificationResult" value="more_info_needed" id="resMoreInfo" />
-                        <label class="form-check-label" for="resMoreInfo">More info needed</label>
+
+                    <div class="collapse mt-2" id="contactInfo">
+                        <div class="border rounded p-2 bg-light" style="font-size:13px;">
+                            <strong>Email:</strong> @Model.ClaimantEmail<br />
+                            <strong>Phone:</strong> @(string.IsNullOrEmpty(Model.ClaimantPhone) ? "N/A" : Model.ClaimantPhone)
+                        </div>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="simple-card h-100">
+                    <h6 class="fw-semibold mb-3">Verification result</h6>
+                    <div class="alert alert-secondary py-2" style="font-size:13px;">
+                        @if (Model.ClaimStatus == "escalated")
+                        {
+                            <span>This claim has been <strong>escalated</strong> to an Administrator for a binding decision and cannot be modified by staff.</span>
+                        }
+                        else
+                        {
+                            <span>This claim is closed (<strong>@Model.ClaimStatus</strong>) and cannot be modified.</span>
+                        }
+                    </div>
+
+                    <div class="d-grid gap-2 mt-3">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#contactInfo">
+                            Contact claimant
+                        </button>
+                    </div>
+
+                    <div class="collapse mt-2" id="contactInfo">
+                        <div class="border rounded p-2 bg-light" style="font-size:13px;">
+                            <strong>Email:</strong> @Model.ClaimantEmail<br />
+                            <strong>Phone:</strong> @(string.IsNullOrEmpty(Model.ClaimantPhone) ? "N/A" : Model.ClaimantPhone)
+                        </div>
                     </div>
                 </div>
-
-                <div class="mb-2">
-                    <label asp-for="Notes" class="field-label d-block">Notes</label>
-                    <textarea asp-for="Notes" rows="5" class="form-control"
-                              placeholder="Write verification notes or reason for decision..."></textarea>
-                </div>
-
-                <p class="text-muted mb-3" style="font-size:12px;">
-                    Approve or reject non-disputed claims. Escalate disputed or uncertain cases.
-                </p>
-
-                <div class="d-grid gap-2">
-                    <button type="submit" class="btn btn-secondary">Save Verification</button>
-                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#contactInfo">
-                        Contact claimant
-                    </button>
-                </div>
-
-                <div class="collapse mt-2" id="contactInfo">
-                    <div class="border rounded p-2 bg-light" style="font-size:13px;">
-                        <strong>Email:</strong> @Model.ClaimantEmail<br />
-                        <strong>Phone:</strong> @(string.IsNullOrEmpty(Model.ClaimantPhone) ? "N/A" : Model.ClaimantPhone)
-                    </div>
-                </div>
-            </form>
+            }
         </div>
     </div>
 
-    <!-- gadwal el verification history -->
+    <!-- Verification history table -->
     <h6 class="fw-semibold mb-2">Verification history</h6>
     <div class="border rounded bg-white">
         <table class="table table-hover align-middle mb-0">

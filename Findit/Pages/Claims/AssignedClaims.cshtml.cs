@@ -1,3 +1,5 @@
+using System.Data;
+using Findit.Data;
 using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -5,13 +7,14 @@ using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Claims
 {
+    // Screen 18 - Assigned Claims (Staff Member)
     public class AssignedClaimsModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private readonly ClaimsData data;
 
-        public AssignedClaimsModel(IConfiguration config)
+        public AssignedClaimsModel(DB db)
         {
-            _config = config;
+            data = new ClaimsData(db);
         }
 
         [BindProperty(SupportsGet = true)]
@@ -23,11 +26,11 @@ namespace Findit.Pages.Claims
         [BindProperty(SupportsGet = true)]
         public DateTime? ClaimDateFilter { get; set; }
 
-        public List<ClaimRow> Claims { get; set; } = new();
+        public List<ClaimRow> Claims { get; set; } = new List<ClaimRow>();
 
         public IActionResult OnGet()
         {
-            var guard = Access.RequireRole(this, Access.RoleStaffMember);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleStaffMember);
             if (guard != null) return guard;
 
             LoadAssignedClaims();
@@ -37,12 +40,8 @@ namespace Findit.Pages.Claims
         private void LoadAssignedClaims()
         {
             int staffId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
 
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            // bengeeb el claims elly mtwaza3a 3la el staff member elly da5el
+            // Retrieve claims assigned to the signed-in staff member (or unassigned)
             string sql = @"
                 SELECT cl.claim_id, f.item_name AS found_item, u.name AS claimant_name,
                        cl.claim_date, cl.claim_status
@@ -51,27 +50,38 @@ namespace Findit.Pages.Claims
                 JOIN users u ON cl.claimant_user_id = u.user_id
                 WHERE (cl.assigned_staff_id = @sid OR cl.assigned_staff_id IS NULL)";
 
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            parameters.Add(ClaimsData.P("@sid", staffId));
+
             if (!string.IsNullOrWhiteSpace(Search))
+            {
+                string trimmedSearch = Search.Trim();
+                if (trimmedSearch.Length > 100)
+                {
+                    trimmedSearch = trimmedSearch.Substring(0, 100);
+                    Search = trimmedSearch;
+                }
                 sql += " AND (CAST(cl.claim_id AS VARCHAR) LIKE @q OR f.item_name LIKE @q OR u.name LIKE @q)";
+                parameters.Add(ClaimsData.P("@q", "%" + trimmedSearch + "%"));
+            }
             if (!string.IsNullOrWhiteSpace(StatusFilter))
+            {
                 sql += " AND cl.claim_status = @st";
+                parameters.Add(ClaimsData.P("@st", StatusFilter));
+            }
             if (ClaimDateFilter.HasValue)
+            {
                 sql += " AND cl.claim_date = @dt";
+                parameters.Add(ClaimsData.P("@dt", ClaimDateFilter.Value.Date));
+            }
 
             sql += " ORDER BY cl.claim_date DESC, cl.claim_id DESC";
 
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@sid", staffId);
-            if (!string.IsNullOrWhiteSpace(Search))
-                cmd.Parameters.AddWithValue("@q", "%" + Search.Trim() + "%");
-            if (!string.IsNullOrWhiteSpace(StatusFilter))
-                cmd.Parameters.AddWithValue("@st", StatusFilter);
-            if (ClaimDateFilter.HasValue)
-                cmd.Parameters.AddWithValue("@dt", ClaimDateFilter.Value.Date);
+            DataTable dt = data.Read(sql, parameters.ToArray());
 
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            for (int i = 0; i < dt.Rows.Count; i++)
             {
+                DataRow r = dt.Rows[i];
                 Claims.Add(new ClaimRow
                 {
                     ClaimId = Convert.ToInt32(r["claim_id"]),
