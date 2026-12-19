@@ -1,0 +1,413 @@
+﻿@page
+@model Findit.Pages.Staff.UnclaimedItemsModel
+@{
+    ViewData["Title"] = "Unclaimed Items";
+    // Confirm exact keys/values against Pages/Shared/_Layout.cshtml when merging
+    ViewData["Active"] = "Storage";
+    ViewData["Role"] = "Staff";
+}
+
+<style>
+    :root {
+        --ui-card: #ffffff;
+        --ui-hover: #f8fafc;
+        --ui-input: #f8fafc;
+        --ui-head: #eef2f6;
+        --ui-head-text: #475569;
+        --ui-border: rgba(15, 23, 42, 0.1);
+        --ui-border-strong: rgba(15, 23, 42, 0.22);
+        --ui-text: #0f172a;
+        --ui-muted: #64748b;
+        --ui-link: #1d4ed8;
+        --ui-btn-bg: #0f172a;
+        --ui-btn-hover: #1e293b;
+        --ui-btn-text: #ffffff;
+        --ui-badge-bg: #e0f2fe;
+        --ui-badge-text: #0369a1;
+        --ui-ok-bg: #dcfce7;
+        --ui-ok-border: #16a34a;
+        --ui-ok-text: #166534;
+        --ui-err-bg: #fee2e2;
+        --ui-err-border: #dc2626;
+        --ui-err-text: #991b1b;
+    }
+
+    [data-theme="dark"] {
+        --ui-card: #0e1e33;
+        --ui-hover: #132742;
+        --ui-input: #091524;
+        --ui-head: #152842;
+        --ui-head-text: #cbd5e1;
+        --ui-border: rgba(148, 163, 184, 0.16);
+        --ui-border-strong: rgba(148, 163, 184, 0.3);
+        --ui-text: #f1f5f9;
+        --ui-muted: #94a3b8;
+        --ui-link: #93c5fd;
+        --ui-btn-bg: #e2e8f0;
+        --ui-btn-hover: #ffffff;
+        --ui-btn-text: #0f172a;
+        --ui-badge-bg: rgba(56, 189, 248, 0.15);
+        --ui-badge-text: #7dd3fc;
+        --ui-ok-bg: rgba(34, 197, 94, 0.16);
+        --ui-ok-border: rgba(34, 197, 94, 0.45);
+        --ui-ok-text: #86efac;
+        --ui-err-bg: rgba(239, 68, 68, 0.16);
+        --ui-err-border: rgba(239, 68, 68, 0.45);
+        --ui-err-text: #fca5a5;
+    }
+
+    .ui-shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--ui-text);
+    }
+
+    .ui-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .ui-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--ui-text);
+    }
+
+    .ui-primary-link {
+        background: var(--ui-btn-bg);
+        color: var(--ui-btn-text);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 0.52rem 0.95rem;
+        border-radius: 8px;
+        white-space: nowrap;
+    }
+
+        .ui-primary-link:hover {
+            background: var(--ui-btn-hover);
+            color: var(--ui-btn-text);
+        }
+
+    .ui-banner {
+        border-radius: 10px;
+        padding: 0.78rem 1rem;
+        font-size: 0.86rem;
+        margin-bottom: 1.15rem;
+        border: 1px solid transparent;
+    }
+
+    .ui-banner-ok {
+        background: var(--ui-ok-bg);
+        border-color: var(--ui-ok-border);
+        color: var(--ui-ok-text);
+    }
+
+    .ui-banner-err {
+        background: var(--ui-err-bg);
+        border-color: var(--ui-err-border);
+        color: var(--ui-err-text);
+    }
+
+    .ui-filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+        align-items: center;
+    }
+
+    .ui-select {
+        background: var(--ui-card);
+        border: 1px solid var(--ui-border-strong);
+        color: var(--ui-text);
+        border-radius: 8px;
+        padding: 0.52rem 0.85rem;
+        font-size: 0.84rem;
+        min-width: 195px;
+    }
+
+        .ui-select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+    .ui-btn-reset {
+        background: var(--ui-input);
+        border: 1px solid var(--ui-border-strong);
+        color: var(--ui-muted);
+        border-radius: 8px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.82rem;
+        text-decoration: none;
+    }
+
+        .ui-btn-reset:hover {
+            color: var(--ui-text);
+            background: var(--ui-head);
+        }
+
+    .ui-table-panel {
+        background: var(--ui-card);
+        border: 1px solid var(--ui-border);
+        border-radius: 12px;
+        overflow-x: auto;
+        margin-bottom: 1.5rem;
+    }
+
+    .ui-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .ui-table thead {
+            background: var(--ui-head);
+            color: var(--ui-head-text);
+        }
+
+        .ui-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.05rem;
+            white-space: nowrap;
+        }
+
+        .ui-table td {
+            padding: 0.82rem 1.05rem;
+            font-size: 0.85rem;
+            color: var(--ui-text);
+            border-top: 1px solid var(--ui-border);
+            vertical-align: middle;
+        }
+
+        .ui-table tbody tr:hover {
+            background: var(--ui-hover);
+        }
+
+    .ui-id {
+        color: var(--ui-link);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .ui-muted {
+        color: var(--ui-muted);
+    }
+
+    .ui-badge {
+        display: inline-block;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.73rem;
+        font-weight: 600;
+        background: var(--ui-badge-bg);
+        color: var(--ui-badge-text);
+    }
+
+    .ui-actions {
+        display: inline-flex;
+        gap: 0.45rem;
+        align-items: center;
+    }
+
+    .ui-btn-action {
+        background: var(--ui-input);
+        border: 1px solid var(--ui-border-strong);
+        color: var(--ui-text);
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 0.34rem 0.78rem;
+        border-radius: 7px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+        .ui-btn-action:hover {
+            background: var(--ui-btn-bg);
+            color: var(--ui-btn-text);
+            border-color: transparent;
+        }
+
+    .ui-history-panel {
+        background: var(--ui-card);
+        border: 1px solid var(--ui-border-strong);
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+
+    .ui-history-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.85rem;
+    }
+
+    .ui-history-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    @@media (max-width: 640px) {
+        .ui-select {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="ui-shell">
+    <div class="ui-header">
+        <h1 class="ui-title">Unclaimed items</h1>
+        <a asp-page="/Staff/RecordRecievedItem" class="ui-primary-link">Record / Relocate Item</a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="ui-banner ui-banner-err">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="ui-banner ui-banner-ok">@Model.StatusMessage</div>
+    }
+
+    <form method="get" class="ui-filter-bar" id="filterForm">
+        <select asp-for="MinDays" class="ui-select" onchange="this.form.submit()">
+            <option value="30">Unclaimed for more than 30 days</option>
+            <option value="14">Unclaimed for more than 14 days</option>
+            <option value="60">Unclaimed for more than 60 days</option>
+            <option value="0">All stored items</option>
+        </select>
+
+        <select asp-for="CategoryId" class="ui-select" onchange="this.form.submit()">
+            <option value="">Category</option>
+            @foreach (var cat in Model.Categories)
+            {
+                <option value="@cat.CategoryId">@cat.Name</option>
+            }
+        </select>
+
+        <select asp-for="LocationId" class="ui-select" onchange="this.form.submit()">
+            <option value="">Storage location</option>
+            @foreach (var loc in Model.StorageLocations)
+            {
+                <option value="@loc.LocationId">@loc.Label</option>
+            }
+        </select>
+
+        <a asp-page="/Staff/UnclaimedItems" asp-route-MinDays="30" class="ui-btn-reset">Reset</a>
+    </form>
+
+    <div class="ui-table-panel">
+        <table class="ui-table">
+            <thead>
+                <tr>
+                    <th>Found ID</th>
+                    <th>Item</th>
+                    <th>Category</th>
+                    <th>Storage Location</th>
+                    <th>Stored On</th>
+                    <th>Days</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="ui-muted">No unclaimed items match the selected filters.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="ui-id">@item.FoundCode</td>
+                            <td>@item.ItemName</td>
+                            <td class="ui-muted">@item.CategoryName</td>
+                            <td class="ui-muted">@item.StorageLocation</td>
+                            <td class="ui-muted">@item.StoredOn.ToString("dd MMM yyyy")</td>
+                            <td>@item.DaysStored</td>
+                            <td><span class="ui-badge">@item.Status</span></td>
+                            <td>
+                                <div class="ui-actions">
+                                    <a asp-page="/Staff/FoundReportHistory"
+                                       asp-route-foundId="@item.FoundId"
+                                       class="ui-btn-action">History</a>
+
+                                    <form method="post" asp-page-handler="Archive" style="display:inline;"
+                                          onsubmit="return confirm('Archive @item.FoundCode (@item.ItemName)? Status will be set to archived.');">
+                                        <input type="hidden" name="foundId" value="@item.FoundId" />
+                                        <input type="hidden" name="MinDays" value="@Model.MinDays" />
+                                        @if (Model.CategoryId.HasValue)
+                                        {
+                                            <input type="hidden" name="CategoryId" value="@Model.CategoryId.Value" />
+                                        }
+                                        @if (Model.LocationId.HasValue)
+                                        {
+                                            <input type="hidden" name="LocationId" value="@Model.LocationId.Value" />
+                                        }
+                                        <button type="submit" class="ui-btn-action">Archive</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.HistoryFoundId.HasValue)
+    {
+        <section class="ui-history-panel" aria-label="Item history">
+            <div class="ui-history-header">
+                <h2 class="ui-history-title">History — FN-@Model.HistoryFoundId.Value.ToString("D4") (@Model.HistoryItemName)</h2>
+                <a asp-page="/Staff/UnclaimedItems"
+                   asp-route-MinDays="@Model.MinDays"
+                   asp-route-CategoryId="@Model.CategoryId"
+                   asp-route-LocationId="@Model.LocationId"
+                   class="ui-btn-reset">Close</a>
+            </div>
+
+            @if (Model.HistoryEntries.Count == 0)
+            {
+                <p class="ui-muted" style="margin:0;">No storage, match, or claim history recorded for this item.</p>
+            }
+            else
+            {
+                <table class="ui-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.HistoryEntries)
+                        {
+                            <tr>
+                                <td class="ui-muted">@entry.EventDate</td>
+                                <td><span class="ui-badge">@entry.EventType</span></td>
+                                <td>@entry.Details</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </section>
+    }
+</div>

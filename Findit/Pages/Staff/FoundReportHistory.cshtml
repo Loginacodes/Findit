@@ -1,0 +1,611 @@
+﻿@page
+@model Findit.Pages.Staff.FoundReportHistoryModel
+@{
+    ViewData["Title"] = "Found Report History";
+    // Confirm exact keys/values against Pages/Shared/_Layout.cshtml when merging
+    ViewData["Active"] = "Storage";
+    ViewData["Role"] = "Staff";
+
+    var timelineSteps = new[] { "pending_review", "approved", "in_storage", "claimed", "returned" };
+    var currentStatus = Model.Report?.ReportStatus ?? "";
+    var activeIndex = Array.IndexOf(timelineSteps, currentStatus);
+    var canStoreOrRelocate = string.Equals(currentStatus, "approved", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(currentStatus, "in_storage", StringComparison.OrdinalIgnoreCase);
+
+    static string GetBadgeClass(string? status) => (status ?? "").ToLowerInvariant() switch
+    {
+        "approved" or "verified" or "matched" or "returned" or "resolved" => "frh-badge-green",
+        "in_storage" or "claimed" => "frh-badge-blue",
+        "under_review" or "pending" or "pending_review" => "frh-badge-amber",
+        "escalated" or "rejected" or "not_verified" => "frh-badge-red",
+        "archived" or "cancelled" => "frh-badge-muted",
+        _ => "frh-badge-blue"
+    };
+}
+
+<style>
+    :root {
+        --frh-card: #ffffff;
+        --frh-hover: #f8fafc;
+        --frh-input: #f8fafc;
+        --frh-head: #eef2f6;
+        --frh-head-text: #475569;
+        --frh-border: rgba(15, 23, 42, 0.1);
+        --frh-border-strong: rgba(15, 23, 42, 0.22);
+        --frh-text: #0f172a;
+        --frh-muted: #64748b;
+        --frh-link: #1d4ed8;
+        --frh-btn-bg: #0f172a;
+        --frh-btn-hover: #1e293b;
+        --frh-btn-text: #ffffff;
+        --frh-reached-bg: #e8eef8;
+        --frh-reached-border: #2563eb;
+        --frh-blue-bg: #dbeafe;
+        --frh-blue-text: #1e40af;
+        --frh-green-bg: #dcfce7;
+        --frh-green-text: #166534;
+        --frh-amber-bg: #fef3c7;
+        --frh-amber-text: #92400e;
+        --frh-red-bg: #fee2e2;
+        --frh-red-text: #991b1b;
+        --frh-muted-bg: #e2e8f0;
+        --frh-muted-text: #334155;
+        --frh-err-bg: #fee2e2;
+        --frh-err-border: #dc2626;
+        --frh-err-text: #991b1b;
+    }
+
+    [data-theme="dark"] {
+        --frh-card: #0e1e33;
+        --frh-hover: #132742;
+        --frh-input: #091524;
+        --frh-head: #152842;
+        --frh-head-text: #cbd5e1;
+        --frh-border: rgba(148, 163, 184, 0.16);
+        --frh-border-strong: rgba(148, 163, 184, 0.3);
+        --frh-text: #f1f5f9;
+        --frh-muted: #94a3b8;
+        --frh-link: #93c5fd;
+        --frh-btn-bg: #e2e8f0;
+        --frh-btn-hover: #ffffff;
+        --frh-btn-text: #0f172a;
+        --frh-reached-bg: #173154;
+        --frh-reached-border: #3b82f6;
+        --frh-blue-bg: rgba(59, 130, 246, 0.2);
+        --frh-blue-text: #93c5fd;
+        --frh-green-bg: rgba(34, 197, 94, 0.18);
+        --frh-green-text: #86efac;
+        --frh-amber-bg: rgba(245, 158, 11, 0.2);
+        --frh-amber-text: #fcd34d;
+        --frh-red-bg: rgba(239, 68, 68, 0.22);
+        --frh-red-text: #fca5a5;
+        --frh-muted-bg: rgba(148, 163, 184, 0.2);
+        --frh-muted-text: #cbd5e1;
+        --frh-err-bg: rgba(239, 68, 68, 0.16);
+        --frh-err-border: rgba(239, 68, 68, 0.45);
+        --frh-err-text: #fca5a5;
+    }
+
+    .frh-shell {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--frh-text);
+    }
+
+    .frh-back-link {
+        display: inline-block;
+        color: var(--frh-muted);
+        text-decoration: none;
+        font-size: 0.84rem;
+        margin-bottom: 0.55rem;
+    }
+
+        .frh-back-link:hover {
+            color: var(--frh-text);
+        }
+
+    .frh-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
+
+    .frh-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0;
+        color: var(--frh-text);
+        letter-spacing: -0.015em;
+    }
+
+    .frh-primary-btn {
+        background: var(--frh-btn-bg);
+        color: var(--frh-btn-text);
+        text-decoration: none;
+        font-size: 0.84rem;
+        font-weight: 600;
+        padding: 0.52rem 0.95rem;
+        border-radius: 8px;
+        white-space: nowrap;
+    }
+
+        .frh-primary-btn:hover {
+            background: var(--frh-btn-hover);
+            color: var(--frh-btn-text);
+        }
+
+    .frh-banner-err {
+        background: var(--frh-err-bg);
+        border: 1px solid var(--frh-err-border);
+        color: var(--frh-err-text);
+        padding: 0.78rem 1rem;
+        border-radius: 10px;
+        font-size: 0.86rem;
+        margin-bottom: 1.15rem;
+    }
+
+    .frh-summary-card {
+        background: var(--frh-card);
+        border: 1px solid var(--frh-border);
+        border-radius: 12px;
+        padding: 1.15rem 1.35rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+        flex-wrap: wrap;
+    }
+
+    .frh-summary-left {
+        display: flex;
+        align-items: center;
+        gap: 1.1rem;
+    }
+
+    .frh-thumb {
+        width: 72px;
+        height: 72px;
+        border-radius: 10px;
+        border: 1px solid var(--frh-border-strong);
+        background: var(--frh-input);
+        display: grid;
+        place-items: center;
+        color: var(--frh-muted);
+        font-size: 0.72rem;
+        font-weight: 600;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+        .frh-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .frh-item-heading {
+        font-size: 1.05rem;
+        font-weight: 600;
+        margin: 0 0 0.25rem;
+    }
+
+    .frh-item-meta {
+        font-size: 0.83rem;
+        color: var(--frh-muted);
+    }
+
+    .frh-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .frh-card {
+        background: var(--frh-card);
+        border: 1px solid var(--frh-border);
+        border-radius: 12px;
+        padding: 1.15rem 1.25rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .frh-grid-2 .frh-card {
+        margin-bottom: 0;
+    }
+
+    .frh-section-title {
+        font-size: 0.98rem;
+        font-weight: 600;
+        margin: 0 0 0.85rem;
+    }
+
+    .frh-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--frh-border);
+        border-radius: 9px;
+    }
+
+    .frh-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .frh-table thead {
+            background: var(--frh-head);
+            color: var(--frh-head-text);
+        }
+
+        .frh-table th {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.62rem 0.9rem;
+            white-space: nowrap;
+        }
+
+        .frh-table td {
+            padding: 0.72rem 0.9rem;
+            font-size: 0.83rem;
+            border-top: 1px solid var(--frh-border);
+            color: var(--frh-text);
+            vertical-align: middle;
+        }
+
+        .frh-table tbody tr:hover {
+            background: var(--frh-hover);
+        }
+
+    .frh-id {
+        color: var(--frh-link);
+        font-weight: 500;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .frh-muted {
+        color: var(--frh-muted);
+    }
+
+    .frh-badge {
+        display: inline-block;
+        padding: 0.2rem 0.62rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .frh-badge-blue {
+        background: var(--frh-blue-bg);
+        color: var(--frh-blue-text);
+    }
+
+    .frh-badge-green {
+        background: var(--frh-green-bg);
+        color: var(--frh-green-text);
+    }
+
+    .frh-badge-amber {
+        background: var(--frh-amber-bg);
+        color: var(--frh-amber-text);
+    }
+
+    .frh-badge-red {
+        background: var(--frh-red-bg);
+        color: var(--frh-red-text);
+    }
+
+    .frh-badge-muted {
+        background: var(--frh-muted-bg);
+        color: var(--frh-muted-text);
+    }
+
+    .frh-timeline-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+
+    .frh-step {
+        padding: 0.35rem 0.78rem;
+        border-radius: 8px;
+        border: 1px solid var(--frh-border-strong);
+        background: var(--frh-input);
+        color: var(--frh-muted);
+        font-size: 0.78rem;
+        font-weight: 500;
+    }
+
+        .frh-step.reached {
+            background: var(--frh-reached-bg);
+            color: var(--frh-text);
+            border-color: var(--frh-reached-border);
+            font-weight: 600;
+        }
+
+        .frh-step.terminal {
+            background: var(--frh-muted-bg);
+            color: var(--frh-muted-text);
+            border-color: var(--frh-border-strong);
+            font-weight: 600;
+        }
+
+    .frh-line {
+        width: 22px;
+        height: 1px;
+        background: var(--frh-border-strong);
+    }
+
+    @@media (max-width: 960px) {
+        .frh-grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="frh-shell">
+    <a class="frh-back-link" asp-page="/Staff/UnclaimedItems">&lt; Back to unclaimed items</a>
+
+    <div class="frh-header">
+        <h1 class="frh-title">Found report history</h1>
+        @if (Model.Report != null && canStoreOrRelocate)
+        {
+            <a asp-page="/Staff/RecordRecievedItem"
+               asp-route-foundId="@Model.Report.FoundId"
+               class="frh-primary-btn">
+                @(string.Equals(currentStatus, "in_storage", StringComparison.OrdinalIgnoreCase) ? "Relocate item" : "Record storage")
+            </a>
+        }
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="frh-banner-err">@Model.ErrorMessage</div>
+    }
+
+    @if (Model.Report != null)
+    {
+        <section class="frh-summary-card" aria-label="Found report details">
+            <div class="frh-summary-left">
+                <div class="frh-thumb">
+                    @if (!string.IsNullOrWhiteSpace(Model.Report.ImageUrl))
+                    {
+                        <img src="@Model.Report.ImageUrl" alt="@Model.Report.ItemName" />
+                    }
+                    else
+                    {
+                        <span>@Model.Report.FoundCode</span>
+                    }
+                </div>
+                <div>
+                    <h2 class="frh-item-heading">@Model.Report.FoundCode — @Model.Report.ItemName</h2>
+                    <div class="frh-item-meta">
+                        Category: @Model.Report.CategoryName
+                        @if (!string.IsNullOrWhiteSpace(Model.Report.Color))
+                        {
+                            <span> · Color: @Model.Report.Color</span>
+                        }
+                        · Found: @(Model.Report.DateFound == DateTime.MinValue ? "—" : Model.Report.DateFound.ToString("dd MMM yyyy"))
+                        · Location: @Model.Report.FoundLocation
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(Model.Report.Description))
+                    {
+                        <div class="frh-item-meta" style="margin-top:0.2rem;">@Model.Report.Description</div>
+                    }
+                </div>
+            </div>
+            <span class="frh-badge @GetBadgeClass(Model.Report.ReportStatus)">@Model.Report.ReportStatus</span>
+        </section>
+
+        <div class="frh-grid-2">
+            <section class="frh-card" aria-label="Storage records">
+                <h2 class="frh-section-title">Storage records</h2>
+                <div class="frh-table-wrap">
+                    <table class="frh-table">
+                        <thead>
+                            <tr>
+                                <th>Storage ID</th>
+                                <th>Location</th>
+                                <th>Stored On</th>
+                                <th>Staff</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.StorageRecords.Count == 0)
+                            {
+                                <tr><td colspan="4" class="frh-muted">No storage records found.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var s in Model.StorageRecords)
+                                {
+                                    <tr>
+                                        <td class="frh-id">#@s.StorageId</td>
+                                        <td class="frh-muted">@s.Location</td>
+                                        <td class="frh-muted">@(s.StoredOn == DateTime.MinValue ? "—" : s.StoredOn.ToString("dd MMM yyyy, HH:mm"))</td>
+                                        <td class="frh-muted">@s.StaffName</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="frh-card" aria-label="Claims">
+                <h2 class="frh-section-title">Claims</h2>
+                <div class="frh-table-wrap">
+                    <table class="frh-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Claimant</th>
+                                <th>Claim Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Claims.Count == 0)
+                            {
+                                <tr><td colspan="4" class="frh-muted">No claims submitted for this report.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var c in Model.Claims)
+                                {
+                                    <tr>
+                                        <td class="frh-id">@c.ClaimCode</td>
+                                        <td class="frh-muted">@c.ClaimantName</td>
+                                        <td class="frh-muted">@(c.ClaimDate == DateTime.MinValue ? "—" : c.ClaimDate.ToString("dd MMM yyyy"))</td>
+                                        <td><span class="frh-badge @GetBadgeClass(c.Status)">@c.Status</span></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="frh-grid-2">
+            <section class="frh-card" aria-label="Verification records">
+                <h2 class="frh-section-title">Verification records</h2>
+                <div class="frh-table-wrap">
+                    <table class="frh-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Staff</th>
+                                <th>Result</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.VerificationRecords.Count == 0)
+                            {
+                                <tr><td colspan="4" class="frh-muted">No verification records found.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var v in Model.VerificationRecords)
+                                {
+                                    <tr>
+                                        <td class="frh-id">@v.ClaimCode</td>
+                                        <td class="frh-muted">@v.StaffName</td>
+                                        <td><span class="frh-badge @GetBadgeClass(v.Result)">@v.Result</span></td>
+                                        <td class="frh-muted">@(string.IsNullOrWhiteSpace(v.Notes) ? "—" : v.Notes)</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="frh-card" aria-label="Admin reviews">
+                <h2 class="frh-section-title">Admin reviews</h2>
+                <div class="frh-table-wrap">
+                    <table class="frh-table">
+                        <thead>
+                            <tr>
+                                <th>Claim ID</th>
+                                <th>Administrator</th>
+                                <th>Decision</th>
+                                <th>Date</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.AdminReviews.Count == 0)
+                            {
+                                <tr><td colspan="5" class="frh-muted">No admin reviews recorded.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var a in Model.AdminReviews)
+                                {
+                                    <tr>
+                                        <td class="frh-id">@a.ClaimCode</td>
+                                        <td class="frh-muted">@a.AdminName</td>
+                                        <td><span class="frh-badge @GetBadgeClass(a.Decision)">@a.Decision</span></td>
+                                        <td class="frh-muted">@(a.ReviewDate == DateTime.MinValue ? "—" : a.ReviewDate.ToString("dd MMM yyyy"))</td>
+                                        <td class="frh-muted">@(string.IsNullOrWhiteSpace(a.Notes) ? "—" : a.Notes)</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <section class="frh-card" aria-label="Item return">
+            <h2 class="frh-section-title">Item return</h2>
+            <div class="frh-table-wrap">
+                <table class="frh-table">
+                    <thead>
+                        <tr>
+                            <th>Return ID</th>
+                            <th>Claim ID</th>
+                            <th>Scheduled Collection</th>
+                            <th>Collection Location</th>
+                            <th>Return Date</th>
+                            <th>Recipient</th>
+                            <th>Staff</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.ItemReturns.Count == 0)
+                        {
+                            <tr><td colspan="7" class="frh-muted">No item return recorded yet.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var ir in Model.ItemReturns)
+                            {
+                                <tr>
+                                    <td class="frh-id">#@ir.ReturnId</td>
+                                    <td class="frh-id">@ir.ClaimCode</td>
+                                    <td class="frh-muted">@(ir.ScheduledCollection.HasValue ? ir.ScheduledCollection.Value.ToString("dd MMM yyyy, HH:mm") : "—")</td>
+                                    <td class="frh-muted">@(string.IsNullOrWhiteSpace(ir.CollectionLocation) ? "—" : ir.CollectionLocation)</td>
+                                    <td class="frh-muted">@(ir.ReturnDate.HasValue ? ir.ReturnDate.Value.ToString("dd MMM yyyy, HH:mm") : "Pending")</td>
+                                    <td class="frh-muted">@ir.RecipientName</td>
+                                    <td class="frh-muted">@ir.StaffName</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="frh-card" aria-label="Report status timeline">
+            <h2 class="frh-section-title">Report status timeline</h2>
+            <div class="frh-timeline-row">
+                @for (var i = 0; i < timelineSteps.Length; i++)
+                {
+                    var step = timelineSteps[i];
+                    var isReached = activeIndex >= 0 && i <= activeIndex;
+                    <span class="frh-step @(isReached ? "reached" : "")">@step</span>
+                    @if (i < timelineSteps.Length - 1)
+                    {
+                        <span class="frh-line" aria-hidden="true"></span>
+                    }
+                }
+                @if (activeIndex < 0 && !string.IsNullOrWhiteSpace(currentStatus))
+                {
+                    <span class="frh-line" aria-hidden="true"></span>
+                    <span class="frh-step terminal">@currentStatus</span>
+                }
+            </div>
+        </section>
+    }
+</div>
