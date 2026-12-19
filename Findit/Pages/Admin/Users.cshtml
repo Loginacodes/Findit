@@ -1,0 +1,117 @@
+﻿@page
+@model Findit.Pages.Admin.UsersModel
+@{
+    ViewData["Title"] = "Users";
+    ViewData["Role"] = "Admin";
+    ViewData["Active"] = "Admin";
+}
+
+<div class="dash-container">
+    <div class="page-header">
+        <div>
+            <h2>Users Management</h2>
+            <small class="text-muted">Manage user roles and account statuses</small>
+        </div>
+    </div>
+
+    @if (TempData["UsersError"] != null)
+    {
+        <div class="alert alert-danger py-2">@TempData["UsersError"]</div>
+    }
+    @if (TempData["UsersOk"] != null)
+    {
+        <div class="alert alert-success py-2">@TempData["UsersOk"]</div>
+    }
+
+    <form method="get" class="filter-bar">
+        <input type="text" name="Search" value="@Model.Search" placeholder="Search by name or email..." />
+        <select name="RoleFilter" onchange="this.form.submit()">
+            <option value="">All Roles</option>
+            @foreach (System.Data.DataRow r in Model.RolesList.Rows)
+            {
+                <option value="@r["role_id"]" selected="@(Model.RoleFilter?.ToString() == r["role_id"].ToString())">@r["role_name"]</option>
+            }
+        </select>
+        <select name="StatusFilter" onchange="this.form.submit()">
+            <option value="">Account Status</option>
+            <option value="active" selected="@(Model.StatusFilter == "active")">active</option>
+            <option value="suspended" selected="@(Model.StatusFilter == "suspended")">suspended</option>
+            <option value="deactivated" selected="@(Model.StatusFilter == "deactivated")">deactivated</option>
+        </select>
+        <button type="submit" class="btn-blue mt-0" style="width:auto;">Filter</button>
+    </form>
+
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>User ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (System.Data.DataRow u in Model.UsersList.Rows)
+            {
+                <tr>
+                    <td>@u["user_id"]</td>
+                    <td class="fw-semibold">@u["name"]</td>
+                    <td>@u["email"]</td>
+                    <td>@u["phone"]</td>
+                    <td>@u["role_name"]</td>
+                    <td><span class="badge-blue">@u["account_status"]</span></td>
+                    <td>
+                        <form method="post" asp-page-handler="UpdateUser" style="display:inline-flex; gap:5px;">
+                            <input type="hidden" name="Search" value="@Model.Search" />
+                            <input type="hidden" name="RoleFilter" value="@Model.RoleFilter" />
+                            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                            <input type="hidden" name="userId" value="@u["user_id"]" />
+                            <input type="hidden" name="name" value="@u["name"]" />
+                            <input type="hidden" name="phone" value="@u["phone"]" />
+                            <select name="roleId" class="form-select form-select-sm d-inline-block w-auto">
+                                @foreach (System.Data.DataRow r in Model.RolesList.Rows)
+                                {
+                                    <option value="@r["role_id"]" selected="@(r["role_id"].ToString() == u["role_id"].ToString())">@r["role_name"]</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        </form>
+                        @if (u["account_status"].ToString() == "active")
+                        {
+                            <form method="post" asp-page-handler="ChangeStatus" style="display:inline;">
+                            <input type="hidden" name="Search" value="@Model.Search" />
+                            <input type="hidden" name="RoleFilter" value="@Model.RoleFilter" />
+                            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                <input type="hidden" name="userId" value="@u["user_id"]" />
+                                <input type="hidden" name="newStatus" value="suspended" />
+                                <button type="submit" class="btn btn-sm btn-outline-warning">Suspend</button>
+                            </form>
+                            <form method="post" asp-page-handler="ChangeStatus" style="display:inline;">
+                            <input type="hidden" name="Search" value="@Model.Search" />
+                            <input type="hidden" name="RoleFilter" value="@Model.RoleFilter" />
+                            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                <input type="hidden" name="userId" value="@u["user_id"]" />
+                                <input type="hidden" name="newStatus" value="deactivated" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="ChangeStatus" style="display:inline;">
+                            <input type="hidden" name="Search" value="@Model.Search" />
+                            <input type="hidden" name="RoleFilter" value="@Model.RoleFilter" />
+                            <input type="hidden" name="StatusFilter" value="@Model.StatusFilter" />
+                                <input type="hidden" name="userId" value="@u["user_id"]" />
+                                <input type="hidden" name="newStatus" value="active" />
+                                <button type="submit" class="btn btn-sm btn-outline-success">Reactivate</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

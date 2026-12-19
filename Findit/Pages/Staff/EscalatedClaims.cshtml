@@ -1,0 +1,566 @@
+﻿@page
+@model Findit.Pages.Staff.EscalatedClaimsModel
+@{
+    ViewData["Title"] = "Escalated Claims";
+    ViewData["Active"] = "Escalated";
+    ViewData["Role"] = "Admin";
+}
+
+<style>
+    :root {
+        --ec-bg: #f4f7fb;
+        --ec-card: #ffffff;
+        --ec-input: #f8fafc;
+        --ec-head: #eef2f6;
+        --ec-head-text: #475569;
+        --ec-border: rgba(15, 23, 42, 0.11);
+        --ec-border-strong: rgba(15, 23, 42, 0.22);
+        --ec-text: #0f172a;
+        --ec-muted: #64748b;
+        --ec-link: #1d4ed8;
+        --ec-ok-bg: #dcfce7;
+        --ec-ok-border: #16a34a;
+        --ec-ok-text: #166534;
+        --ec-err-bg: #fee2e2;
+        --ec-err-border: #dc2626;
+        --ec-err-text: #991b1b;
+    }
+
+    [data-theme="dark"] {
+        --ec-bg: #07111e;
+        --ec-card: #0e1e33;
+        --ec-input: #091524;
+        --ec-head: #152842;
+        --ec-head-text: #cbd5e1;
+        --ec-border: rgba(148, 163, 184, 0.16);
+        --ec-border-strong: rgba(148, 163, 184, 0.3);
+        --ec-text: #f1f5f9;
+        --ec-muted: #94a3b8;
+        --ec-link: #93c5fd;
+        --ec-ok-bg: rgba(34, 197, 94, 0.16);
+        --ec-ok-border: rgba(34, 197, 94, 0.45);
+        --ec-ok-text: #86efac;
+        --ec-err-bg: rgba(239, 68, 68, 0.16);
+        --ec-err-border: rgba(239, 68, 68, 0.45);
+        --ec-err-text: #fca5a5;
+    }
+
+    .ec-shell {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--ec-text);
+    }
+
+    .ec-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.35rem;
+        flex-wrap: wrap;
+    }
+
+    .ec-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem;
+        color: var(--ec-text);
+    }
+
+    .ec-subtitle {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--ec-muted);
+    }
+
+    .ec-admin-pill {
+        background: var(--ec-card);
+        border: 1px solid var(--ec-border);
+        border-radius: 999px;
+        padding: 0.38rem 0.9rem;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--ec-text);
+    }
+
+    .ec-banner {
+        border-radius: 10px;
+        padding: 0.78rem 1rem;
+        font-size: 0.86rem;
+        margin-bottom: 1.2rem;
+        border: 1px solid transparent;
+    }
+
+    .ec-banner-ok {
+        background: var(--ec-ok-bg);
+        border-color: var(--ec-ok-border);
+        color: var(--ec-ok-text);
+    }
+
+    .ec-banner-err {
+        background: var(--ec-err-bg);
+        border-color: var(--ec-err-border);
+        color: var(--ec-err-text);
+    }
+
+    .ec-section-title {
+        font-size: 1.15rem;
+        font-weight: 600;
+        margin: 0 0 0.85rem;
+        color: var(--ec-text);
+    }
+
+    .ec-empty {
+        background: var(--ec-card);
+        border: 1px solid var(--ec-border);
+        border-radius: 12px;
+        padding: 1.25rem;
+        font-size: 0.88rem;
+        color: var(--ec-muted);
+        margin-bottom: 2rem;
+    }
+
+    .ec-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1.15rem;
+        margin-bottom: 2.25rem;
+    }
+
+    .ec-card {
+        background: var(--ec-card);
+        border: 1px solid var(--ec-border);
+        border-radius: 12px;
+        padding: 1.25rem;
+    }
+
+    .ec-card-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem;
+    }
+
+    .ec-item-group {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.95rem;
+    }
+
+    .ec-thumb {
+        width: 64px;
+        height: 64px;
+        border-radius: 9px;
+        border: 1px solid var(--ec-border-strong);
+        background: var(--ec-input);
+        display: grid;
+        place-items: center;
+        font-size: 0.72rem;
+        color: var(--ec-muted);
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+        .ec-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+    .ec-card-heading {
+        margin: 0 0 0.25rem;
+        font-size: 1.05rem;
+        font-weight: 600;
+    }
+
+    .ec-link {
+        color: var(--ec-link);
+        text-decoration: none;
+    }
+
+        .ec-link:hover {
+            text-decoration: underline;
+        }
+
+    .ec-meta {
+        font-size: 0.83rem;
+        color: var(--ec-muted);
+        line-height: 1.45;
+    }
+
+    .ec-badges {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+    }
+
+    .ec-badge {
+        display: inline-block;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .ec-badge-ok {
+        background: var(--ec-ok-bg);
+        color: var(--ec-ok-text);
+    }
+
+    .ec-badge-err {
+        background: var(--ec-err-bg);
+        color: var(--ec-err-text);
+    }
+
+    .ec-badge-neutral {
+        background: var(--ec-head);
+        color: var(--ec-head-text);
+    }
+
+    .ec-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .ec-subbox {
+        background: var(--ec-input);
+        border: 1px solid var(--ec-border);
+        border-radius: 9px;
+        padding: 0.85rem 1rem;
+    }
+
+    .ec-label {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--ec-muted);
+        margin-bottom: 0.4rem;
+    }
+
+    .ec-detail-text {
+        font-size: 0.85rem;
+        color: var(--ec-text);
+        margin: 0;
+        line-height: 1.45;
+    }
+
+    .ec-ver-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .ec-ver-item {
+        font-size: 0.82rem;
+        color: var(--ec-text);
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid var(--ec-border);
+    }
+
+        .ec-ver-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+    .ec-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 68px;
+        resize: vertical;
+        background: var(--ec-input);
+        border: 1px solid var(--ec-border-strong);
+        border-radius: 8px;
+        padding: 0.55rem 0.8rem;
+        font-size: 0.86rem;
+        color: var(--ec-text);
+        margin-bottom: 0.75rem;
+    }
+
+        .ec-textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+    .ec-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+
+    .ec-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 0.52rem 1rem;
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .ec-btn-approve {
+        background: #16a34a;
+        color: #ffffff;
+    }
+
+        .ec-btn-approve:hover:not(:disabled) {
+            background: #15803d;
+        }
+
+    .ec-btn-reject {
+        background: #dc2626;
+        color: #ffffff;
+    }
+
+        .ec-btn-reject:hover:not(:disabled) {
+            background: #b91c1c;
+        }
+
+    .ec-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .ec-table-wrap {
+        background: var(--ec-card);
+        border: 1px solid var(--ec-border);
+        border-radius: 12px;
+        overflow-x: auto;
+    }
+
+    .ec-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .ec-table thead {
+            background: var(--ec-head);
+            color: var(--ec-head-text);
+        }
+
+        .ec-table th {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.68rem 0.95rem;
+            white-space: nowrap;
+        }
+
+        .ec-table td {
+            padding: 0.78rem 0.95rem;
+            font-size: 0.83rem;
+            border-top: 1px solid var(--ec-border);
+            vertical-align: middle;
+        }
+
+    @@media (max-width: 768px) {
+        .ec-grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="ec-shell">
+    <div class="ec-header">
+        <div>
+            <h1 class="ec-title">Escalated claims</h1>
+            <p class="ec-subtitle">Review escalated ownership claims and issue the final binding admin decision.</p>
+        </div>
+        <span class="ec-admin-pill">Admin: @Model.LoggedInAdmin</span>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="ec-banner ec-banner-err">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="ec-banner ec-banner-ok">@Model.StatusMessage</div>
+    }
+
+    <h2 class="ec-section-title">Pending escalated claims (@Model.EscalatedClaims.Count)</h2>
+
+    @if (Model.EscalatedClaims.Count == 0)
+    {
+        <div class="ec-empty">No escalated claims are waiting for administrator review right now.</div>
+    }
+    else
+    {
+        <div class="ec-stack">
+            @foreach (var item in Model.EscalatedClaims)
+            {
+                var canApprove = string.Equals(item.FoundStatus, "approved", StringComparison.OrdinalIgnoreCase)
+                              || string.Equals(item.FoundStatus, "in_storage", StringComparison.OrdinalIgnoreCase);
+
+                <article class="ec-card">
+                    <div class="ec-card-top">
+                        <div class="ec-item-group">
+                            <div class="ec-thumb">
+                                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                                {
+                                    <img src="@item.ImageUrl" alt="@item.ItemName" />
+                                }
+                                else
+                                {
+                                    <span>@item.FoundCode</span>
+                                }
+                            </div>
+                            <div>
+                                <h3 class="ec-card-heading">
+                                    @item.ClaimCode — @item.ItemName
+                                    (<a class="ec-link" asp-page="/Staff/FoundReportHistory" asp-route-foundId="@item.FoundId">@item.FoundCode</a>)
+                                </h3>
+                                <div class="ec-meta">
+                                    Claimant: <strong>@item.ClaimantName</strong> (@item.ClaimantEmail)
+                                    · Submitted: @(item.ClaimDate == DateTime.MinValue ? "—" : item.ClaimDate.ToString("dd MMM yyyy"))
+                                    · Assigned staff: @item.AssignedStaffName
+                                </div>
+                                <div class="ec-meta">
+                                    Category: @item.CategoryName
+                                    @if (!string.IsNullOrWhiteSpace(item.Color))
+                                    {
+                                        <span> · Color: @item.Color</span>
+                                    }
+                                    · Found: @(item.DateFound == DateTime.MinValue ? "—" : item.DateFound.ToString("dd MMM yyyy"))
+                                    · Location: @item.FoundLocation
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ec-badges">
+                            <span class="ec-badge ec-badge-err">@item.ClaimStatus</span>
+                            <span class="ec-badge ec-badge-neutral">Item: @item.FoundStatus</span>
+                            @if (item.OpenClaimsOnItem > 1)
+                            {
+                                <span class="ec-badge ec-badge-err">@item.OpenClaimsOnItem open claims on @item.FoundCode</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="ec-grid-2">
+                        <div class="ec-subbox">
+                            <span class="ec-label">Claim details</span>
+                            <p class="ec-detail-text">@item.ClaimDetails</p>
+                        </div>
+
+                        <div class="ec-subbox">
+                            <span class="ec-label">Verification history</span>
+                            @if (item.Verifications.Count == 0)
+                            {
+                                <p class="ec-meta" style="margin:0;">No staff verification records logged yet.</p>
+                            }
+                            else
+                            {
+                                <ul class="ec-ver-list">
+                                    @foreach (var v in item.Verifications)
+                                    {
+                                        <li class="ec-ver-item">
+                                            <strong>@v.Result</strong> by @v.StaffName
+                                            @if (!string.IsNullOrWhiteSpace(v.Notes))
+                                            {
+                                                <div class="ec-meta">@v.Notes</div>
+                                            }
+                                        </li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+
+                    <form method="post" asp-page-handler="Decide">
+                        <input type="hidden" name="ClaimId" value="@item.ClaimId" />
+                        <label class="ec-label" for="notes-@item.ClaimId">Administrator decision notes (optional, max 500 chars)</label>
+                        <textarea id="notes-@item.ClaimId"
+                                  name="Notes"
+                                  maxlength="500"
+                                  class="ec-textarea"
+                                  placeholder="Explain the basis for approving or rejecting this claim..."></textarea>
+
+                        <div class="ec-actions">
+                            <button type="submit"
+                                    name="Decision"
+                                    value="approved"
+                                    class="ec-btn ec-btn-approve"
+                                    disabled="@(!canApprove)"
+                                    onclick="@(item.OpenClaimsOnItem > 1 ? "return confirm('Approving this claim will mark the item as claimed and reject all other open claims on this item. Continue?');" : null)">
+                                Approve Claim
+                            </button>
+
+                            <button type="submit"
+                                    name="Decision"
+                                    value="rejected"
+                                    class="ec-btn ec-btn-reject"
+                                    onclick="return confirm('Reject this escalated claim?');">
+                                Reject Claim
+                            </button>
+
+                            @if (!canApprove)
+                            {
+                                <span class="ec-meta">Cannot approve because item status is '@item.FoundStatus'.</span>
+                            }
+                        </div>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+
+    <h2 class="ec-section-title">Recent admin decisions</h2>
+    <div class="ec-table-wrap">
+        <table class="ec-table">
+            <thead>
+                <tr>
+                    <th>Review ID</th>
+                    <th>Claim</th>
+                    <th>Item</th>
+                    <th>Claimant</th>
+                    <th>Decision</th>
+                    <th>Admin</th>
+                    <th>Review Date</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.RecentDecisions.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="ec-meta">No administrator decisions recorded yet.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var d in Model.RecentDecisions)
+                    {
+                        var badgeCls = d.Decision == "approved" ? "ec-badge-ok" : "ec-badge-err";
+                        <tr>
+                            <td>#@d.AdminReviewId</td>
+                            <td>@d.ClaimCode</td>
+                            <td>
+                                <a class="ec-link" asp-page="/Staff/FoundReportHistory" asp-route-foundId="@d.FoundId">@d.FoundCode</a> — @d.ItemName
+                            </td>
+                            <td>@d.ClaimantName</td>
+                            <td><span class="ec-badge @badgeCls">@d.Decision</span></td>
+                            <td>@d.AdminName</td>
+                            <td>@(d.ReviewDate == DateTime.MinValue ? "—" : d.ReviewDate.ToString("dd MMM yyyy, HH:mm"))</td>
+                            <td>@(string.IsNullOrWhiteSpace(d.Notes) ? "—" : d.Notes)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

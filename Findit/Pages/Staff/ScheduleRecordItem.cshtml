@@ -1,0 +1,430 @@
+﻿@page
+@model Findit.Pages.Staff.ScheduleRecordItemModel
+@{
+    ViewData["Title"] = "Schedule & Record Return";
+    // Confirm exact keys/values against Pages/Shared/_Layout.cshtml when merging
+    ViewData["Active"] = "Returns";
+    ViewData["Role"] = "Staff";
+
+    var formsDisabled = Model.ApprovedClaims.Count == 0 || Model.IsSelectedCompleted;
+}
+
+<style>
+    :root {
+        --sr-bg: #f4f7fb;
+        --sr-card: #ffffff;
+        --sr-hover: #f8fafc;
+        --sr-input: #f8fafc;
+        --sr-head: #eef2f6;
+        --sr-head-text: #475569;
+        --sr-border: rgba(15, 23, 42, 0.1);
+        --sr-border-strong: rgba(15, 23, 42, 0.22);
+        --sr-text: #0f172a;
+        --sr-muted: #64748b;
+        --sr-link: #1d4ed8;
+        --sr-btn-bg: #0f172a;
+        --sr-btn-hover: #1e293b;
+        --sr-btn-text: #ffffff;
+        --sr-ok-bg: #dcfce7;
+        --sr-ok-border: #16a34a;
+        --sr-ok-text: #166534;
+        --sr-err-bg: #fee2e2;
+        --sr-err-border: #dc2626;
+        --sr-err-text: #991b1b;
+    }
+
+    [data-theme="dark"] {
+        --sr-bg: #07111e;
+        --sr-card: #0e1e33;
+        --sr-hover: #132742;
+        --sr-input: #091524;
+        --sr-head: #152842;
+        --sr-head-text: #cbd5e1;
+        --sr-border: rgba(148, 163, 184, 0.16);
+        --sr-border-strong: rgba(148, 163, 184, 0.3);
+        --sr-text: #f1f5f9;
+        --sr-muted: #94a3b8;
+        --sr-link: #93c5fd;
+        --sr-btn-bg: #e2e8f0;
+        --sr-btn-hover: #ffffff;
+        --sr-btn-text: #0f172a;
+        --sr-ok-bg: rgba(34, 197, 94, 0.16);
+        --sr-ok-border: rgba(34, 197, 94, 0.45);
+        --sr-ok-text: #86efac;
+        --sr-err-bg: rgba(239, 68, 68, 0.16);
+        --sr-err-border: rgba(239, 68, 68, 0.45);
+        --sr-err-text: #fca5a5;
+    }
+
+    .sr-shell {
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: 1.75rem 1.25rem 3.5rem;
+        color: var(--sr-text);
+    }
+
+    .sr-title {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 1.15rem;
+        color: var(--sr-text);
+    }
+
+    .sr-selected-banner {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
+        border-radius: 10px;
+        padding: 0.72rem 1rem;
+        margin-bottom: 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        font-size: 0.84rem;
+        flex-wrap: wrap;
+    }
+
+    .sr-banner {
+        border-radius: 10px;
+        padding: 0.78rem 1rem;
+        font-size: 0.86rem;
+        margin-bottom: 1.15rem;
+        border: 1px solid transparent;
+    }
+
+    .sr-banner-ok {
+        background: var(--sr-ok-bg);
+        border-color: var(--sr-ok-border);
+        color: var(--sr-ok-text);
+    }
+
+    .sr-banner-err {
+        background: var(--sr-err-bg);
+        border-color: var(--sr-err-border);
+        color: var(--sr-err-text);
+    }
+
+    .sr-table-panel {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
+        border-radius: 12px;
+        overflow-x: auto;
+        margin-bottom: 1.35rem;
+    }
+
+    .sr-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+        .sr-table thead {
+            background: var(--sr-head);
+            color: var(--sr-head-text);
+        }
+
+        .sr-table th {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.72rem 1.05rem;
+            white-space: nowrap;
+        }
+
+        .sr-table td {
+            padding: 0.82rem 1.05rem;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--sr-border);
+            vertical-align: middle;
+        }
+
+        .sr-table tbody tr.sr-selected-row {
+            background: var(--sr-hover);
+        }
+
+    .sr-id {
+        color: var(--sr-link);
+        font-weight: 500;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+        .sr-id:hover {
+            text-decoration: underline;
+        }
+
+    .sr-muted {
+        color: var(--sr-muted);
+    }
+
+    .sr-badge {
+        display: inline-block;
+        padding: 0.22rem 0.65rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        background: var(--sr-ok-bg);
+        color: var(--sr-ok-text);
+    }
+
+    .sr-btn-select {
+        background: var(--sr-input);
+        border: 1px solid var(--sr-border-strong);
+        color: var(--sr-text);
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 0.34rem 0.85rem;
+        border-radius: 7px;
+        cursor: pointer;
+    }
+
+        .sr-btn-select:hover {
+            background: var(--sr-btn-bg);
+            color: var(--sr-btn-text);
+            border-color: transparent;
+        }
+
+    .sr-action-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .sr-card {
+        background: var(--sr-card);
+        border: 1px solid var(--sr-border);
+        border-radius: 12px;
+        padding: 1.35rem;
+    }
+
+    .sr-card-title {
+        font-size: 1rem;
+        font-weight: 600;
+        margin: 0 0 1rem;
+    }
+
+    .sr-field {
+        margin-bottom: 0.95rem;
+    }
+
+    .sr-label {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--sr-muted);
+        margin-bottom: 0.38rem;
+    }
+
+    .sr-input {
+        width: 100%;
+        box-sizing: border-box;
+        background: var(--sr-input);
+        border: 1px solid var(--sr-border-strong);
+        color: var(--sr-text);
+        border-radius: 8px;
+        padding: 0.58rem 0.8rem;
+        font-size: 0.86rem;
+    }
+
+        .sr-input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        .sr-input[readonly],
+        .sr-input:disabled {
+            opacity: 0.72;
+        }
+
+    .sr-handover-split {
+        display: grid;
+        grid-template-columns: 1fr 0.7fr;
+        gap: 0.85rem;
+    }
+
+    .sr-helper {
+        font-size: 0.78rem;
+        color: var(--sr-muted);
+        margin: 0.25rem 0 1rem;
+    }
+
+    .sr-btn {
+        width: 100%;
+        background: var(--sr-btn-bg);
+        color: var(--sr-btn-text);
+        border: none;
+        border-radius: 8px;
+        padding: 0.62rem 1rem;
+        font-size: 0.86rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+        .sr-btn:hover:not(:disabled) {
+            background: var(--sr-btn-hover);
+        }
+
+        .sr-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+    .sr-footnote {
+        font-size: 0.78rem;
+        color: var(--sr-muted);
+        margin: 0;
+    }
+
+    @@media (max-width: 960px) {
+        .sr-action-grid,
+        .sr-handover-split {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="sr-shell">
+    <h1 class="sr-title">Item returns</h1>
+
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="sr-banner sr-banner-err">@Model.ErrorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="sr-banner sr-banner-ok">@Model.StatusMessage</div>
+    }
+
+    <div class="sr-selected-banner">
+        <div>
+            Selected claim:
+            <strong>@(string.IsNullOrWhiteSpace(Model.SelectedClaimLabel) ? "None available" : Model.SelectedClaimLabel)</strong>
+            @if (Model.IsSelectedCompleted)
+            {
+                <span class="sr-badge" style="margin-left:0.5rem;">Return completed</span>
+            }
+        </div>
+        <div class="sr-muted" style="font-size:0.8rem;">Click <strong>Select</strong> on any approved claim to update both panels below.</div>
+    </div>
+
+    <div class="sr-table-panel">
+        <table class="sr-table">
+            <thead>
+                <tr>
+                    <th>Claim ID</th>
+                    <th>Item</th>
+                    <th>Claimant</th>
+                    <th>Claim Status</th>
+                    <th>Collection</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.ApprovedClaims.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="sr-muted">No approved claims available for return scheduling.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var row in Model.ApprovedClaims)
+                    {
+                        var isSelected = row.ClaimId == Model.SelectedClaimId;
+                        <tr class="@(isSelected ? "sr-selected-row" : "")">
+                            <td class="sr-id">@row.ClaimCode</td>
+                            <td>
+                                <a class="sr-id" asp-page="/Staff/FoundReportHistory" asp-route-foundId="@row.FoundId">@row.ItemName</a>
+                            </td>
+                            <td class="sr-muted">@row.ClaimantName</td>
+                            <td><span class="sr-badge">@row.ClaimStatus</span></td>
+                            <td class="sr-muted">@row.CollectionSummary</td>
+                            <td>
+                                <form method="post" asp-page-handler="SelectClaim" style="display:inline;">
+                                    <input type="hidden" name="claimId" value="@row.ClaimId" />
+                                    <button type="submit" class="sr-btn-select">Select</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="sr-action-grid">
+        <section class="sr-card" aria-label="Schedule collection">
+            <h2 class="sr-card-title">1. Schedule collection</h2>
+
+            <form method="post" asp-page-handler="ScheduleCollection">
+                <input type="hidden" asp-for="SelectedClaimId" />
+
+                <div class="sr-field">
+                    <label asp-for="ScheduledCollectionDate" class="sr-label">Scheduled collection date</label>
+                    <input asp-for="ScheduledCollectionDate" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="sr-input" disabled="@formsDisabled" />
+                </div>
+
+                <div class="sr-field">
+                    <label asp-for="CollectionLocation" class="sr-label">Collection location</label>
+                    <input asp-for="CollectionLocation" type="text" maxlength="200" class="sr-input" placeholder="e.g. Lost &amp; Found office" disabled="@formsDisabled" />
+                </div>
+
+                <p class="sr-helper">
+                    @(Model.IsSelectedCompleted
+                        ? "This return is already completed and cannot be rescheduled."
+                        : "The claimant is notified of the collection time and place.")
+                </p>
+
+                <button type="submit" class="sr-btn" disabled="@formsDisabled">Schedule Collection</button>
+            </form>
+        </section>
+
+        <section class="sr-card" aria-label="Confirm handover">
+            <h2 class="sr-card-title">2. Confirm handover</h2>
+
+            <form method="post" asp-page-handler="ConfirmHandover">
+                <input type="hidden" asp-for="SelectedClaimId" />
+                <input type="hidden" asp-for="CollectionLocation" />
+
+                <div class="sr-field">
+                    <label asp-for="RecipientUserId" class="sr-label">Received by (registered user)</label>
+                    <select asp-for="RecipientUserId" class="sr-input" disabled="@formsDisabled">
+                        @foreach (var user in Model.RegisteredUsers)
+                        {
+                            var label = user.UserId == Model.SelectedClaimantUserId
+                                ? $"{user.Name} (claimant)"
+                                : user.Name;
+                            <option value="@user.UserId">@label</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="sr-handover-split sr-field">
+                    <div>
+                        <label asp-for="ReturnDate" class="sr-label">Return date</label>
+                        <input asp-for="ReturnDate" asp-format="{0:yyyy-MM-ddTHH:mm}" type="datetime-local" class="sr-input" disabled="@formsDisabled" />
+                    </div>
+                    <div>
+                        <label class="sr-label">Handled by</label>
+                        <input type="text" class="sr-input" value="@Model.LoggedInStaff" readonly />
+                    </div>
+                </div>
+
+                <p class="sr-helper">
+                    @(Model.IsSelectedCompleted
+                        ? "This handover is already recorded and locked."
+                        : "Confirming sets the found report to returned and resolves any matched lost report for the claimant.")
+                </p>
+
+                <button type="submit" class="sr-btn" disabled="@formsDisabled">Confirm Handover</button>
+            </form>
+        </section>
+    </div>
+
+    <p class="sr-footnote">Each approved claim can have only one item return.</p>
+</div>

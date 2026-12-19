@@ -1,0 +1,45 @@
+﻿@page
+@model Findit.Pages.Account.NotificationsModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+
+<div class="dash-container">
+    <div class="page-header">
+        <div>
+            <h2>Notifications</h2>
+            <small style="color: var(--text-muted);">System alerts, matches, and claim updates</small>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <form method="get" style="display:inline-block;">
+                <select name="SelectedType" onchange="this.form.submit()" class="form-select form-select-sm">
+                    <option value="">All types</option>
+                    <option value="potential_match" selected="@(Model.SelectedType == "potential_match")">Potential match</option>
+                    <option value="report_review" selected="@(Model.SelectedType == "report_review")">Report review</option>
+                    <option value="claim_decision" selected="@(Model.SelectedType == "claim_decision")">Claim decision</option>
+                    <option value="collection" selected="@(Model.SelectedType == "collection")">Collection</option>
+                </select>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Notifications.Rows.Count == 0)
+    {
+        <div class="notif-card">
+            <p class="mb-0" style="color: var(--text-muted);">No notifications found.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (System.Data.DataRow row in Model.Notifications.Rows)
+        {
+            <div class="notif-card">
+                <div>
+                    <p class="mb-1 fw-semibold">@row["message"]</p>
+                    <small style="color: var(--text-muted);">@Convert.ToDateTime(row["sent_on"]).ToString("dd MMM yyyy HH:mm")</small>
+                </div>
+                <span class="badge-blue">@row["type"]</span>
+            </div>
+        }
+    }
+</div>

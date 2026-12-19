@@ -1,0 +1,118 @@
+@page
+@model Findit.Pages.User.ReportFoundModel
+@{
+    ViewData["Title"] = "Report a Found Item";
+}
+
+<h3 class="fw-semibold mb-3">Report a found item</h3>
+
+@* enctype="multipart/form-data" is required, otherwise the photos are not uploaded *@
+<form method="post" enctype="multipart/form-data" class="simple-card">
+    <div asp-validation-summary="ModelOnly" class="text-danger small mb-2"></div>
+
+    <div class="row g-4">
+        <!-- left column -->
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="field-label d-block">Item name</label>
+                <input asp-for="ItemName" class="form-control form-control-sm" maxlength="150" required />
+                <span asp-validation-for="ItemName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="field-label d-block">Description</label>
+                <textarea asp-for="Description" rows="5" class="form-control form-control-sm" maxlength="500"></textarea>
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="field-label d-block">Color</label>
+                <input asp-for="Color" class="form-control form-control-sm" maxlength="50" />
+                <span asp-validation-for="Color" class="text-danger small"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="field-label d-block">Item images (optional)</label>
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <div class="image-slot"></div>
+                    <div class="image-slot"></div>
+                    <div class="image-slot"></div>
+                    <div class="image-slot"></div>
+                </div>
+                <input type="file" asp-for="Images" id="imageInput" class="form-control form-control-sm"
+                       accept=".jpg,.jpeg,.png,.gif,.webp" multiple />
+                <div id="imageWarning" class="text-danger small"></div>
+                <span asp-validation-for="Images" class="text-danger small"></span>
+                <div class="text-muted small mt-1">Up to 4 images, 5 MB each.</div>
+            </div>
+        </div>
+
+        <!-- right column -->
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="field-label d-block">Category</label>
+                <select asp-for="CategoryId" class="form-select form-select-sm">
+                    <option value="0">-- Select category --</option>
+                    @foreach (var c in Model.Categories)
+                    {
+                        <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="CategoryId" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="field-label d-block">Date found</label>
+                <input asp-for="DateFound" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm" required />
+                <span asp-validation-for="DateFound" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label class="field-label d-block">Found at location (building)</label>
+                <select id="buildingSelect" class="form-select form-select-sm">
+                    <option value="">-- Select building --</option>
+                    @foreach (var b in Model.Locations.Select(l => l.Building).Distinct())
+                    {
+                        <option value="@b">@b</option>
+                    }
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="field-label d-block">Floor / Room</label>
+                <select asp-for="LocationId" id="locationSelect" class="form-select form-select-sm">
+                    <option value="0">-- Select floor / room --</option>
+                    @foreach (var loc in Model.Locations)
+                    {
+                        <option value="@loc.Id" data-building="@loc.Building" selected="@(Model.LocationId == loc.Id)">@loc.FloorRoomLabel</option>
+                    }
+                </select>
+                <span asp-validation-for="LocationId" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <p class="text-muted small mt-2 mb-3">
+        Please hand the item to the Lost &amp; Found office. Staff will register it in storage after receiving it.
+    </p>
+
+    <div class="d-flex justify-content-end gap-2">
+        <a asp-page="/User/Home" class="btn btn-sm btn-outline-secondary px-3">Cancel</a>
+        <button type="submit" class="btn btn-sm btn-secondary px-3">Submit Report</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/location-picker.js" asp-append-version="true"></script>
+    <script>
+        // show a small preview of the chosen photos in the 4 empty boxes
+        var imageInput = document.getElementById('imageInput');
+        imageInput.addEventListener('change', function () {
+            var slots = document.querySelectorAll('.image-slot');
+            slots.forEach(function (s) { s.innerHTML = ''; });
+            document.getElementById('imageWarning').textContent =
+                imageInput.files.length > 4 ? 'You can upload at most 4 images.' : '';
+
+            for (var i = 0; i < Math.min(imageInput.files.length, 4); i++) {
+                var img = document.createElement('img');
+                img.src = URL.createObjectURL(imageInput.files[i]);
+                slots[i].appendChild(img);
+            }
+        });
+    </script>
+}

@@ -1,0 +1,107 @@
+@page
+@model Findit.Pages.User.ItemDetailsModel
+@{
+    ViewData["Title"] = "Item Details";
+    var item = Model.Item!;                       // OnGet redirects away when the item is missing
+    string prefix = item.IsFound ? "FR-" : "LR-";
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger py-2">@TempData["ErrorMessage"]</div>
+}
+
+<a asp-page="/User/Browse" class="small">&lt; Back to results</a>
+<h3 class="fw-semibold mt-1 mb-3">Item details</h3>
+
+<div class="row g-4">
+    <!-- left: photos (found reports only) -->
+    <div class="col-lg-6">
+        @if (Model.Images.Count > 0)
+        {
+            <img id="mainImage" src="@Model.Images[0]" alt="@item.ItemName" class="gallery-main mb-2" />
+            <div class="d-flex flex-wrap gap-2">
+                @for (int i = 0; i < Model.Images.Count; i++)
+                {
+                    <img src="@Model.Images[i]" alt="Photo @(i + 1)" class="gallery-thumb @(i == 0 ? "active" : "")" />
+                }
+            </div>
+        }
+        else
+        {
+            <div class="gallery-main">No image available</div>
+        }
+    </div>
+
+    <!-- right: details card -->
+    <div class="col-lg-6">
+        <div class="simple-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <h5 class="fw-semibold mb-0">@item.ItemName</h5>
+                <span class="type-badge">@(item.IsFound ? "Found" : "Lost")</span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <div class="field-label">Category</div>
+                    <div>@item.Category</div>
+                </div>
+                <div class="col-6">
+                    <div class="field-label">Color</div>
+                    <div>@(item.Color == "" ? "-" : item.Color)</div>
+                </div>
+                <div class="col-6">
+                    <div class="field-label">Location</div>
+                    <div>@item.Location</div>
+                </div>
+                <div class="col-6">
+                    <div class="field-label">@(item.IsFound ? "Date found" : "Date lost")</div>
+                    <div>@item.DateText</div>
+                </div>
+                <div class="col-6">
+                    <div class="field-label">Status</div>
+                    <span class="status-pill status-@item.Status">@item.Status</span>
+                </div>
+                <div class="col-6">
+                    <div class="field-label">Report ID</div>
+                    <div>@prefix@item.Id</div>
+                </div>
+            </div>
+
+            <div class="field-label">Description</div>
+            <p>@(item.Description == "" ? "No description." : item.Description)</p>
+
+            <!-- claim area (found reports only) -->
+            @if (item.IsFound)
+            {
+                @if (Model.CanClaim)
+                {
+                    <p class="text-muted small">Think this is yours? Submit an ownership claim with details that are not shown here.</p>
+                    <a asp-page="/Claims/SubmitClaim" asp-route-foundId="@item.Id" class="btn btn-secondary w-100">Claim this item</a>
+                }
+                else if (Model.ClaimNote != "")
+                {
+                    <p class="text-muted small mb-2">@Model.ClaimNote</p>
+                    <button type="button" class="btn btn-secondary w-100" disabled>Claim this item</button>
+                }
+            }
+            else if (Model.IsOwner)
+            {
+                <a asp-page="/Claims/PotentialMatches" asp-route-lostId="@item.Id" class="btn btn-secondary w-100">View potential matches</a>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // click a small photo to show it big
+        document.querySelectorAll('.gallery-thumb').forEach(function (thumb) {
+            thumb.addEventListener('click', function () {
+                document.getElementById('mainImage').src = thumb.src;
+                document.querySelectorAll('.gallery-thumb').forEach(function (t) { t.classList.remove('active'); });
+                thumb.classList.add('active');
+            });
+        });
+    </script>
+}
