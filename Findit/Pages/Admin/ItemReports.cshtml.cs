@@ -33,6 +33,7 @@ namespace Findit.Pages.Admin
 
             type = AdminData.CleanType(type);
             search = (search ?? "").Trim();
+            if (search.Length > 100) search = search.Substring(0, 100);   // same limit as maxlength in the page
 
             string query = "SELECT * FROM (" + AdminData.AllReports + @") AS r
                             WHERE (@type = '' OR r.type = @type)
