@@ -1,31 +1,249 @@
-html {
-  font-size: 14px;
+/* =====================================================================
+   FindIt - site.css (Student B, shared look)
+   1. Theme colours (light + dark)   2. Bootstrap fixes for dark mode
+   3. Navbar                         4. Shared components used by every student
+   5. Student B page styles
+   ===================================================================== */
+
+/* ---------- 1. THEME COLOURS ----------
+   Only these variables change between light and dark.
+   The theme is chosen by data-bs-theme="light|dark" on <html> (see _Layout). */
+:root {
+    --app-bg: #f4f5f7;
+    --app-surface: #ffffff;
+    --app-surface-2: #eceef1;
+    --app-text: #212529;
+    --app-muted: #6c757d;
+    --app-border: #d5d9de;
+
+    /* status pill colours */
+    --c-amber: #9a6700;
+    --c-green: #1a7f37;
+    --c-blue: #0969da;
+    --c-red: #cf222e;
+    --c-orange: #bc4c00;
+    --c-gray: #57606a;
 }
 
-@media (min-width: 768px) {
-  html {
-    font-size: 16px;
-  }
+[data-bs-theme="dark"] {
+    --app-bg: #121418;
+    --app-surface: #1c1f26;
+    --app-surface-2: #262a33;
+    --app-text: #e4e6ea;
+    --app-muted: #9ba2ad;
+    --app-border: #343a46;
+
+    --c-amber: #d4a72c;
+    --c-green: #3fb950;
+    --c-blue: #58a6ff;
+    --c-red: #f85149;
+    --c-orange: #f0883e;
+    --c-gray: #9ba2ad;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
-}
-
-html {
-  position: relative;
-  min-height: 100%;
+/* make Bootstrap use our colours so forms, tables, modals follow the theme */
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    --bs-body-bg: var(--app-surface);
+    --bs-body-color: var(--app-text);
+    --bs-border-color: var(--app-border);
 }
 
 body {
-  margin-bottom: 60px;
+    background: var(--app-bg);
+    color: var(--app-text);
+    min-height: 100vh;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* ---------- 2. BOOTSTRAP FIXES FOR DARK MODE ----------
+   Student C's pages use bg-white and table-light, which stay white in dark mode,
+   so we redirect them to the theme colours here (no change needed in their files). */
+.bg-white { background-color: var(--app-surface) !important; }
+.text-muted { color: var(--app-muted) !important; }
+
+.table-light {
+    --bs-table-color: var(--app-text);
+    --bs-table-bg: var(--app-surface-2);
+    --bs-table-border-color: var(--app-border);
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: #b8bec7;
+    --bs-btn-border-color: #5b626c;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #5b626c;
+    --bs-btn-hover-border-color: #5b626c;
+    --bs-btn-active-bg: #5b626c;
+    --bs-btn-active-border-color: #5b626c;
+    --bs-btn-disabled-color: #6c757d;
+    --bs-btn-disabled-border-color: #444b55;
 }
+
+.form-control, .form-select { background-color: var(--app-surface); }
+.modal-content { background-color: var(--app-surface); }
+
+/* ---------- 3. NAVBAR ---------- */
+.app-navbar {
+    background: var(--app-surface);
+    border-bottom: 1px solid var(--app-border);
+}
+.brand-logo {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    background: var(--app-surface-2);
+    border: 1px solid var(--app-border);
+}
+.nav-pill {
+    border-radius: 6px;
+    color: var(--app-muted);
+    padding: .35rem .8rem !important;
+}
+.nav-pill:hover { color: var(--app-text); }
+.nav-pill.active {
+    background: var(--app-surface-2);
+    color: var(--app-text);
+    font-weight: 500;
+}
+.role-pill {
+    border: 1px solid var(--app-border);
+    border-radius: 999px;
+    padding: .2rem .8rem;
+    font-size: .8rem;
+}
+.icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 32px;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    background: var(--app-surface-2);
+    color: var(--app-text);
+    cursor: pointer;
+}
+.icon-btn:hover { color: var(--app-text); border-color: var(--app-muted); }
+
+/* the theme button shows the moon in light mode and the sun in dark mode */
+.icon-sun { display: none; }
+[data-bs-theme="dark"] .icon-sun { display: inline; }
+[data-bs-theme="dark"] .icon-moon { display: none; }
+
+/* ---------- 4. SHARED COMPONENTS (used by B, C, D, E) ---------- */
+.simple-card {
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: .6rem;
+    padding: 1.25rem;
+}
+
+.field-label {
+    font-size: .72rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--app-muted);
+    margin-bottom: .25rem;
+}
+
+/* tab buttons (Lost / Found / Claims, All / Suggested ...) */
+.tab-btn {
+    padding: .35rem 1rem;
+    border: 1px solid var(--app-border);
+    background: var(--app-surface);
+    color: var(--app-text);
+    text-decoration: none;
+    font-size: .875rem;
+}
+.tab-btn:first-child { border-radius: .375rem 0 0 .375rem; }
+.tab-btn:last-child  { border-radius: 0 .375rem .375rem 0; }
+.tab-btn + .tab-btn  { margin-left: -1px; }
+.tab-btn:hover  { background: var(--app-surface-2); color: var(--app-text); }
+.tab-btn.active { background: var(--app-surface-2); font-weight: 600; }
+
+/* status pills: <span class="status-pill status-approved">approved</span> */
+.status-pill {
+    --pill-color: var(--c-gray);
+    display: inline-block;
+    padding: .15rem .65rem;
+    border-radius: 999px;
+    border: 1px solid var(--pill-color);
+    color: var(--pill-color);
+    background: color-mix(in srgb, var(--pill-color) 12%, transparent);
+    font-size: .75rem;
+    white-space: nowrap;
+}
+.status-pending_review, .status-pending, .status-suggested,
+.status-under_review, .status-more_info_needed { --pill-color: var(--c-amber); }
+.status-approved, .status-confirmed, .status-active,
+.status-resolved, .status-returned                { --pill-color: var(--c-green); }
+.status-matched, .status-in_storage, .status-claimed { --pill-color: var(--c-blue); }
+.status-rejected, .status-suspended, .status-deactivated { --pill-color: var(--c-red); }
+.status-escalated, .status-flagged                { --pill-color: var(--c-orange); }
+.status-cancelled, .status-archived               { --pill-color: var(--c-gray); }
+
+/* ---------- 5. STUDENT B PAGES ---------- */
+.hero {
+    border: 1px solid var(--app-border);
+    border-radius: .75rem;
+    padding: 2.5rem 2rem;
+    background: linear-gradient(135deg, var(--app-surface-2), var(--app-surface));
+}
+
+/* one row of "Recently reported" / Browse results (partial _ReportCard) */
+.report-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .75rem;
+    margin-bottom: .75rem;
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: .5rem;
+}
+.report-thumb {
+    flex: 0 0 72px;
+    width: 72px; height: 72px;
+    border-radius: .4rem;
+    background: var(--app-surface-2);
+    border: 1px solid var(--app-border);
+    color: var(--app-muted);
+    font-size: .7rem;
+    display: flex; align-items: center; justify-content: center;
+    object-fit: cover;
+}
+.type-badge {
+    border: 1px solid var(--app-border);
+    background: var(--app-surface-2);
+    border-radius: .4rem;
+    padding: .15rem .6rem;
+    font-size: .75rem;
+}
+
+/* Item Details gallery */
+.gallery-main {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: var(--app-surface-2);
+    border: 1px solid var(--app-border);
+    border-radius: .5rem;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--app-muted);
+}
+.gallery-thumb {
+    width: 80px; height: 64px;
+    object-fit: cover;
+    border: 2px solid var(--app-border);
+    border-radius: .35rem;
+    cursor: pointer;
+    background: var(--app-surface-2);
+}
+.gallery-thumb.active { border-color: var(--app-muted); }
+
+/* Report Found: image preview slots */
+.image-slot {
+    width: 110px; height: 90px;
+    border: 1px dashed var(--app-border);
+    border-radius: .4rem;
+    background: var(--app-surface-2);
+    overflow: hidden;
+}
+.image-slot img { width: 100%; height: 100%; object-fit: cover; }
