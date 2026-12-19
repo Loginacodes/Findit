@@ -1,17 +1,19 @@
+using System.Data;
+using Findit.Data;
 using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Claims
 {
+    // Screen 9 - Submit Ownership Claim
     public class SubmitClaimModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private readonly ClaimsData data;
 
-        public SubmitClaimModel(IConfiguration config)
+        public SubmitClaimModel(DB db)
         {
-            _config = config;
+            data = new ClaimsData(db);
         }
 
         [BindProperty(SupportsGet = true)]
@@ -25,32 +27,53 @@ namespace Findit.Pages.Claims
         public string LocationText { get; set; } = "";
         public string DateFound { get; set; } = "";
         public string ReportStatus { get; set; } = "";
+        public int FinderUserId { get; set; }
         public string? ImageUrl { get; set; }
 
         public bool ItemExists { get; set; }
+        public bool CanSubmitClaim { get; set; }
         public string? ErrorMessage { get; set; }
 
         public IActionResult OnGet()
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
-            if (FoundId <= 0) FoundId = 201; // default lw mfish id fel url
+            if (FoundId <= 0)
+            {
+                ErrorMessage = "No found item was selected.";
+                return Page();
+            }
 
+            int userId = Access.GetUserId(HttpContext)!.Value;
             LoadFoundItem();
+            ValidateClaimEligibility(userId);
             return Page();
         }
 
         public IActionResult OnPost()
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
+            if (FoundId <= 0)
+            {
+                ErrorMessage = "No found item was selected.";
+                return Page();
+            }
+
+            int userId = Access.GetUserId(HttpContext)!.Value;
             LoadFoundItem();
 
             if (!ItemExists)
             {
                 ErrorMessage = "Found item not found.";
+                return Page();
+            }
+
+            // Check found report status, finder != claimant, and duplicate claim
+            if (!ValidateClaimEligibility(userId))
+            {
                 return Page();
             }
 
@@ -60,91 +83,122 @@ namespace Findit.Pages.Claims
                 return Page();
             }
 
-            int userId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            // bnt2aked en el user ma 3malsh claim abl keda 3la nafs el found_id
-            using (var checkCmd = new SqlCommand(
-                "SELECT COUNT(*) FROM claim WHERE found_id = @fid AND claimant_user_id = @uid", conn))
+            if (ClaimDetails.Trim().Length > 500)
             {
-                checkCmd.Parameters.AddWithValue("@fid", FoundId);
-                checkCmd.Parameters.AddWithValue("@uid", userId);
-                int existing = (int)checkCmd.ExecuteScalar()!;
-                if (existing > 0)
-                {
-                    ErrorMessage = "You already submitted a claim for this item.";
-                    return Page();
-                }
+                ErrorMessage = "Claim details cannot exceed 500 characters.";
+                return Page();
             }
 
-            // bengeeb awel staff member 3shan yetwaza3 3leh el claim
+            // Assign to the active staff member with the fewest open claims
             int? staffId = null;
-            using (var staffCmd = new SqlCommand(
-                "SELECT TOP 1 u.user_id FROM users u JOIN role r ON u.role_id = r.role_id WHERE r.role_name = 'Staff Member' AND u.account_status = 'active'", conn))
+            string staffSql = @"
+                SELECT TOP 1 u.user_id
+                FROM users u
+                JOIN role r ON u.role_id = r.role_id
+                LEFT JOIN claim c ON c.assigned_staff_id = u.user_id
+                                 AND c.claim_status IN ('pending', 'under_review')
+                WHERE r.role_name = 'Staff Member'
+                  AND u.account_status = 'active'
+                GROUP BY u.user_id
+                ORDER BY COUNT(c.claim_id) ASC, u.user_id ASC";
+
+            object? staffResult = data.Scalar(staffSql);
+            if (staffResult != null && staffResult != DBNull.Value)
             {
-                var res = staffCmd.ExecuteScalar();
-                if (res != null && res != DBNull.Value)
-                    staffId = Convert.ToInt32(res);
+                staffId = Convert.ToInt32(staffResult);
             }
 
-            // bn7seb el claim_id el gedid
-            int nextId;
-            using (var idCmd = new SqlCommand("SELECT ISNULL(MAX(claim_id), 300) + 1 FROM claim", conn))
-            {
-                nextId = Convert.ToInt32(idCmd.ExecuteScalar());
-            }
+            // Generate next claim_id
+            int nextId = data.Count("SELECT ISNULL(MAX(claim_id), 300) + 1 FROM claim");
 
-            // bnsagel el claim fel database
-            using (var insertCmd = new SqlCommand(@"
+            // Insert the new claim
+            string insertSql = @"
                 INSERT INTO claim (claim_id, claim_date, claim_details, claim_status, found_id, claimant_user_id, assigned_staff_id)
-                VALUES (@id, CAST(GETDATE() AS DATE), @details, 'pending', @fid, @uid, @sid)", conn))
+                VALUES (@id, CAST(GETDATE() AS DATE), @details, 'pending', @fid, @uid, @sid)";
+
+            data.Execute(insertSql,
+                ClaimsData.P("@id", nextId),
+                ClaimsData.P("@details", ClaimDetails.Trim()),
+                ClaimsData.P("@fid", FoundId),
+                ClaimsData.P("@uid", userId),
+                ClaimsData.P("@sid", staffId));
+
+            if (data.LastError != "")
             {
-                insertCmd.Parameters.AddWithValue("@id", nextId);
-                insertCmd.Parameters.AddWithValue("@details", ClaimDetails.Trim());
-                insertCmd.Parameters.AddWithValue("@fid", FoundId);
-                insertCmd.Parameters.AddWithValue("@uid", userId);
-                insertCmd.Parameters.AddWithValue("@sid", (object?)staffId ?? DBNull.Value);
-                insertCmd.ExecuteNonQuery();
+                ErrorMessage = "Could not submit claim: " + data.LastError;
+                return Page();
             }
 
             TempData["SuccessMessage"] = $"Ownership claim #{nextId} submitted successfully.";
             return RedirectToPage("/Claims/MyReports", new { tab = "claims" });
         }
 
+        private bool ValidateClaimEligibility(int userId)
+        {
+            CanSubmitClaim = false;
+
+            if (!ItemExists)
+            {
+                return false;
+            }
+
+            // 1) Only approved or in_storage found reports can be claimed
+            if (ReportStatus != "approved" && ReportStatus != "in_storage")
+            {
+                ErrorMessage = $"This item cannot be claimed because its status is '{ReportStatus}'.";
+                return false;
+            }
+
+            // 2) The user who reported finding the item cannot claim it
+            if (FinderUserId == userId)
+            {
+                ErrorMessage = "You cannot submit an ownership claim for an item you reported as found.";
+                return false;
+            }
+
+            // 3) A user cannot submit more than one claim on the same found item
+            int existing = data.Count(
+                "SELECT COUNT(*) FROM claim WHERE found_id = @fid AND claimant_user_id = @uid",
+                ClaimsData.P("@fid", FoundId),
+                ClaimsData.P("@uid", userId));
+
+            if (existing > 0)
+            {
+                ErrorMessage = "You already submitted a claim for this item.";
+                return false;
+            }
+
+            CanSubmitClaim = true;
+            return true;
+        }
+
         private void LoadFoundItem()
         {
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            // bengeeb bayanat el found report w el category w el location
-            using var cmd = new SqlCommand(@"
-                SELECT f.item_name, c.name AS cat_name, l.building, l.floor, l.room,
-                       f.date_found, f.report_status,
+            string sql = @"
+                SELECT f.item_name, f.user_id AS finder_user_id, c.name AS cat_name,
+                       l.building, l.floor, l.room, f.date_found, f.report_status,
                        (SELECT TOP 1 image_url FROM found_item_image i WHERE i.found_id = f.found_id ORDER BY i.image_no) AS img
                 FROM found_report f
                 JOIN category c ON f.category_id = c.category_id
                 JOIN location l ON f.location_id = l.location_id
-                WHERE f.found_id = @fid", conn);
+                WHERE f.found_id = @fid";
 
-            cmd.Parameters.AddWithValue("@fid", FoundId);
+            DataTable dt = data.Read(sql, ClaimsData.P("@fid", FoundId));
 
-            using var reader = cmd.ExecuteReader();
-            if (reader.Read())
+            if (dt.Rows.Count > 0)
             {
+                DataRow row = dt.Rows[0];
                 ItemExists = true;
-                ItemName = reader["item_name"].ToString() ?? "";
-                CategoryName = reader["cat_name"].ToString() ?? "";
-                string building = reader["building"].ToString() ?? "";
-                string floor = reader["floor"]?.ToString() ?? "";
-                string room = reader["room"]?.ToString() ?? "";
+                ItemName = row["item_name"].ToString() ?? "";
+                FinderUserId = Convert.ToInt32(row["finder_user_id"]);
+                CategoryName = row["cat_name"].ToString() ?? "";
+                string building = row["building"].ToString() ?? "";
+                string floor = row["floor"] == DBNull.Value ? "" : row["floor"].ToString() ?? "";
+                string room = row["room"] == DBNull.Value ? "" : row["room"].ToString() ?? "";
                 LocationText = $"{building} - {floor}, {room}".Trim(' ', '-', ',');
-                DateFound = Convert.ToDateTime(reader["date_found"]).ToString("dd MMM yyyy");
-                ReportStatus = reader["report_status"].ToString() ?? "";
-                ImageUrl = reader["img"] == DBNull.Value ? null : reader["img"].ToString();
+                DateFound = Convert.ToDateTime(row["date_found"]).ToString("dd MMM yyyy");
+                ReportStatus = row["report_status"].ToString() ?? "";
+                ImageUrl = row["img"] == DBNull.Value ? null : row["img"].ToString();
             }
         }
     }
