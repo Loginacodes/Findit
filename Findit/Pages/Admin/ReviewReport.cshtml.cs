@@ -56,31 +56,33 @@ namespace Findit.Pages.Admin
             var guard = Access.RequireRole(this, Access.RoleAdministrator);
             if (guard != null) return guard;
 
-            type = AdminData.CleanType(type);
-
-            if (type == "")
-            {
-                LoadReport();   // sets the "type is missing" message
-                return Page();
-            }
+            // Wrong type, wrong id or report not found: LoadReport sets the message
+            LoadReport();
+            if (report.Rows.Count == 0) return Page();
 
             if (decision != "approved" && decision != "rejected" && decision != "flagged")
             {
                 err_msg = "Choose Approve, Reject or Flag.";
-                LoadReport();
+                return Page();
+            }
+
+            // The browser sends a new line as 2 characters (\r\n) but maxlength counts it as 1
+            notes = (notes ?? "").Replace("\r\n", "\n").Trim();
+            if (notes.Length > 500)
+            {
+                err_msg = "Notes can not be more than 500 characters.";
                 return Page();
             }
 
             // RequireRole above already checked that the user is signed in
             int adminId = Access.GetUserId(HttpContext)!.Value;
 
-            if (data.SaveReview(type, id, decision, notes ?? "", adminId))
+            if (data.SaveReview(type!, id, decision, notes, adminId))
             {
                 return RedirectToPage("/Admin/ReportReviewQueue");
             }
 
             err_msg = "The review was not saved: " + data.LastError;
-            LoadReport();
             return Page();
         }
 
@@ -90,6 +92,12 @@ namespace Findit.Pages.Admin
             if (type == "")
             {
                 err_msg = "Report type is missing (use ?type=Lost or ?type=Found).";
+                return;
+            }
+
+            if (id <= 0)
+            {
+                err_msg = "Report ID is not valid.";
                 return;
             }
 

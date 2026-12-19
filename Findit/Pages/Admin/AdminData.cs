@@ -79,11 +79,12 @@ namespace Findit.Pages.Admin
         }
 
         // Screen 27: insert a Report Review and update the report status, together.
-        // review_id is not IDENTITY in schema.sql, so it takes the biggest review_id + 1.
+        // review_id is not IDENTITY in schema.sql, so it takes the biggest review_id + 1
+        // (ISNULL: when the table is empty MAX is NULL, so the first review takes number 1).
         public bool SaveReview(string type, int id, string decision, string notes, int adminId)
         {
             string insert = @"INSERT INTO report_review (review_id, decision, review_date, notes, admin_user_id, lost_id, found_id)
-                              SELECT MAX(review_id) + 1, @decision, @date, @notes, @admin, @lost, @found
+                              SELECT ISNULL(MAX(review_id), 0) + 1, @decision, @date, @notes, @admin, @lost, @found
                               FROM report_review";
 
             // approved / rejected change the report status. flagged keeps it as it is.
@@ -113,7 +114,14 @@ namespace Findit.Pages.Admin
                     SqlCommand up = new SqlCommand(update, con, tr);
                     up.Parameters.AddWithValue("@decision", decision);
                     up.Parameters.AddWithValue("@id", id);
-                    up.ExecuteNonQuery();
+
+                    // 0 rows = the report already passed the review stage, so do not save the review either
+                    if (up.ExecuteNonQuery() == 0)
+                    {
+                        tr.Rollback();
+                        LastError = "this report already passed the review stage, so it can not be approved or rejected.";
+                        return false;
+                    }
                 }
 
                 tr.Commit();

@@ -10,7 +10,7 @@
 <h1 class="adm-title">Item reports</h1>
 
 <form method="get" class="d-flex gap-2 mb-3">
-    <input type="text" name="search" value="@Model.search" placeholder="Search item, category or location" class="form-control" style="max-width:320px" />
+    <input type="text" name="search" value="@Model.search" placeholder="Search item, category or location" maxlength="100" class="form-control" style="max-width:320px" />
     <select name="type" class="form-select" style="max-width:160px">
         <option value="" selected="@(Model.type == "")">Lost / Found</option>
         <option value="Lost" selected="@(Model.type == "Lost")">Lost</option>
