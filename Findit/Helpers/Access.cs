@@ -5,12 +5,12 @@ namespace Findit.Helpers
 {
     public static class Access
     {
-        // session keys - nafs el asma2 elly student A hy7otaha fel sign in
+        // Session keys shared across the application
         public const string SessionUserId = "UserId";
-        public const string SessionRole = "RoleName";
+        public const string SessionRole = "UserRole";
         public const string SessionUserName = "UserName";
 
-        // roles zy ma hya fel database
+        // Role names matching the database role table
         public const string RoleRegisteredUser = "Registered User";
         public const string RoleStaffMember = "Staff Member";
         public const string RoleAdministrator = "Administrator";
@@ -22,7 +22,8 @@ namespace Findit.Helpers
 
         public static string? GetRole(HttpContext context)
         {
-            return context.Session.GetString(SessionRole);
+            return context.Session.GetString(SessionRole)
+                ?? context.Session.GetString("RoleName");
         }
 
         public static string? GetUserName(HttpContext context)
@@ -38,12 +39,12 @@ namespace Findit.Helpers
         public static string GetHomePage(string? role)
         {
             if (role == RoleRegisteredUser) return "/User/Home";
-            if (role == RoleStaffMember) return "/Staff/Home";
-            if (role == RoleAdministrator) return "/Admin/Home";
+            if (role == RoleStaffMember) return "/Staff/StaffHome";
+            if (role == RoleAdministrator) return "/Admin/AdminHome";
             return "/Account/SignIn";
         }
 
-        // law msh 3amel login yro7 3la sign in
+        // Redirect signed-out users to Sign In
         public static IActionResult? RequireLogin(PageModel page)
         {
             if (!IsLoggedIn(page.HttpContext))
@@ -54,10 +55,10 @@ namespace Findit.Helpers
             return null;
         }
 
-        // bnt2aked eno 3amel login w el role bta3o masmo7 leh fel saf7a di
+        // Verify the user is signed in and belongs to one of the allowed roles
         public static IActionResult? RequireRole(PageModel page, params string[] allowedRoles)
         {
-            var check = RequireLogin(page);
+            IActionResult? check = RequireLogin(page);
             if (check != null) return check;
 
             string? currentRole = GetRole(page.HttpContext);
