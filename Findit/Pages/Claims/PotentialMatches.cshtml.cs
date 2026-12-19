@@ -1,17 +1,19 @@
+using System.Data;
+using Findit.Data;
 using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Claims
 {
+    // Screen 13 - Potential Matches
     public class PotentialMatchesModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private readonly ClaimsData data;
 
-        public PotentialMatchesModel(IConfiguration config)
+        public PotentialMatchesModel(DB db)
         {
-            _config = config;
+            data = new ClaimsData(db);
         }
 
         [BindProperty(SupportsGet = true)]
@@ -23,14 +25,17 @@ namespace Findit.Pages.Claims
         public string LostMeta { get; set; } = "";
         public string LostStatus { get; set; } = "";
 
-        public List<MatchItem> MatchesList { get; set; } = new();
+        public List<MatchItem> MatchesList { get; set; } = new List<MatchItem>();
 
         public IActionResult OnGet()
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
-            if (LostId <= 0) LostId = 101;
+            if (LostId <= 0)
+            {
+                return Page();
+            }
 
             LoadLostReportAndMatches();
             return Page();
@@ -39,39 +44,32 @@ namespace Findit.Pages.Claims
         private void LoadLostReportAndMatches()
         {
             int userId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
 
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
-
-            // bengeeb el lost report bta3 el user
-            using (var cmd = new SqlCommand(@"
+            // Load the signed-in user's lost report
+            string lostSql = @"
                 SELECT lr.item_name, ISNULL(lr.description, '') AS description, lr.color,
                        lr.date_lost, lr.report_status, c.name AS cat_name, l.building, l.room
                 FROM lost_report lr
                 JOIN category c ON lr.category_id = c.category_id
                 JOIN location l ON lr.location_id = l.location_id
-                WHERE lr.lost_id = @lid AND lr.user_id = @uid", conn))
-            {
-                cmd.Parameters.AddWithValue("@lid", LostId);
-                cmd.Parameters.AddWithValue("@uid", userId);
+                WHERE lr.lost_id = @lid AND lr.user_id = @uid";
 
-                using var reader = cmd.ExecuteReader();
-                if (reader.Read())
-                {
-                    ReportFound = true;
-                    LostItemName = reader["item_name"].ToString() ?? "";
-                    LostDescription = reader["description"].ToString() ?? "";
-                    LostStatus = reader["report_status"].ToString() ?? "";
-                    string dateTxt = Convert.ToDateTime(reader["date_lost"]).ToString("dd MMM yyyy");
-                    LostMeta = $"{reader["cat_name"]} • {reader["building"]} ({reader["room"]}) • Lost on {dateTxt}";
-                }
-            }
+            DataTable lostTable = data.Read(lostSql,
+                ClaimsData.P("@lid", LostId),
+                ClaimsData.P("@uid", userId));
 
-            if (!ReportFound) return;
+            if (lostTable.Rows.Count == 0) return;
 
-            // bengeeb el found reports elly et3mlaha match m3 el lost report da
-            using (var mCmd = new SqlCommand(@"
+            DataRow lostRow = lostTable.Rows[0];
+            ReportFound = true;
+            LostItemName = lostRow["item_name"].ToString() ?? "";
+            LostDescription = lostRow["description"].ToString() ?? "";
+            LostStatus = lostRow["report_status"].ToString() ?? "";
+            string dateTxt = Convert.ToDateTime(lostRow["date_lost"]).ToString("dd MMM yyyy");
+            LostMeta = $"{lostRow["cat_name"]} • {lostRow["building"]} ({lostRow["room"]}) • Lost on {dateTxt}";
+
+            // Load suggested and confirmed found matches for this lost report
+            string matchesSql = @"
                 SELECT m.found_id, m.match_status, m.match_date,
                        f.item_name, ISNULL(f.description, '') AS description, f.date_found,
                        c.name AS cat_name, l.building, l.room,
@@ -81,24 +79,23 @@ namespace Findit.Pages.Claims
                 JOIN category c ON f.category_id = c.category_id
                 JOIN location l ON f.location_id = l.location_id
                 WHERE m.lost_id = @lid AND m.match_status IN ('suggested', 'confirmed')
-                ORDER BY m.match_date DESC", conn))
-            {
-                mCmd.Parameters.AddWithValue("@lid", LostId);
+                ORDER BY m.match_date DESC";
 
-                using var r = mCmd.ExecuteReader();
-                while (r.Read())
+            DataTable matchesTable = data.Read(matchesSql, ClaimsData.P("@lid", LostId));
+
+            for (int i = 0; i < matchesTable.Rows.Count; i++)
+            {
+                DataRow r = matchesTable.Rows[i];
+                string dateFound = Convert.ToDateTime(r["date_found"]).ToString("dd MMM yyyy");
+                MatchesList.Add(new MatchItem
                 {
-                    string dateFound = Convert.ToDateTime(r["date_found"]).ToString("dd MMM yyyy");
-                    MatchesList.Add(new MatchItem
-                    {
-                        FoundId = Convert.ToInt32(r["found_id"]),
-                        ItemName = r["item_name"].ToString() ?? "",
-                        Description = r["description"].ToString() ?? "",
-                        Meta = $"{r["cat_name"]} • {r["building"]} ({r["room"]}) • Found on {dateFound}",
-                        MatchStatus = r["match_status"].ToString() ?? "",
-                        ImageUrl = r["img"] == DBNull.Value ? null : r["img"].ToString()
-                    });
-                }
+                    FoundId = Convert.ToInt32(r["found_id"]),
+                    ItemName = r["item_name"].ToString() ?? "",
+                    Description = r["description"].ToString() ?? "",
+                    Meta = $"{r["cat_name"]} • {r["building"]} ({r["room"]}) • Found on {dateFound}",
+                    MatchStatus = r["match_status"].ToString() ?? "",
+                    ImageUrl = r["img"] == DBNull.Value ? null : r["img"].ToString()
+                });
             }
         }
 

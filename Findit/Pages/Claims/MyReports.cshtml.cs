@@ -1,3 +1,5 @@
+using System.Data;
+using Findit.Data;
 using Findit.Helpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -5,13 +7,14 @@ using Microsoft.Data.SqlClient;
 
 namespace Findit.Pages.Claims
 {
+    // Screen 12 - My Reports & Claims
     public class MyReportsModel : PageModel
     {
-        private readonly IConfiguration _config;
+        private readonly ClaimsData data;
 
-        public MyReportsModel(IConfiguration config)
+        public MyReportsModel(DB db)
         {
-            _config = config;
+            data = new ClaimsData(db);
         }
 
         [BindProperty(SupportsGet = true)]
@@ -23,12 +26,12 @@ namespace Findit.Pages.Claims
         [BindProperty(SupportsGet = true)]
         public string? StatusFilter { get; set; }
 
-        public List<ReportRow> Rows { get; set; } = new();
-        public List<string> StatusOptions { get; set; } = new();
+        public List<ReportRow> Rows { get; set; } = new List<ReportRow>();
+        public List<string> StatusOptions { get; set; } = new List<string>();
 
         public IActionResult OnGet()
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
             if (Tab != "found" && Tab != "claims") Tab = "lost";
@@ -38,17 +41,25 @@ namespace Findit.Pages.Claims
             return Page();
         }
 
-        // cancel lel report aw el claim
+        // Cancel a report or claim owned by the signed-in user
         public IActionResult OnPostCancel(string tab, int id)
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
-            int userId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
+            if (tab != "lost" && tab != "found" && tab != "claims")
+            {
+                TempData["ErrorMessage"] = "Invalid report category.";
+                return RedirectToPage(new { tab = "lost" });
+            }
 
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Invalid record ID.";
+                return RedirectToPage(new { tab });
+            }
+
+            int userId = Access.GetUserId(HttpContext)!.Value;
 
             string sql;
             if (tab == "found")
@@ -64,29 +75,52 @@ namespace Findit.Pages.Claims
                 sql = "UPDATE lost_report SET report_status = 'cancelled' WHERE lost_id = @id AND user_id = @uid AND report_status NOT IN ('resolved', 'cancelled')";
             }
 
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@id", id);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.ExecuteNonQuery();
+            int rows = data.Execute(sql,
+                ClaimsData.P("@id", id),
+                ClaimsData.P("@uid", userId));
+
+            if (data.LastError != "" || rows == 0)
+            {
+                TempData["ErrorMessage"] = "Record could not be cancelled (not found or already closed).";
+                return RedirectToPage(new { tab });
+            }
 
             TempData["SuccessMessage"] = "Record cancelled.";
             return RedirectToPage(new { tab });
         }
 
-        // ta3deel baseet lel description aw claim_details
+        // Update report description or claim details
         public IActionResult OnPostEdit(string tab, int id, string newText)
         {
-            var guard = Access.RequireRole(this, Access.RoleRegisteredUser);
+            IActionResult? guard = Access.RequireRole(this, Access.RoleRegisteredUser);
             if (guard != null) return guard;
 
-            if (string.IsNullOrWhiteSpace(newText))
+            if (tab != "lost" && tab != "found" && tab != "claims")
+            {
+                TempData["ErrorMessage"] = "Invalid report category.";
+                return RedirectToPage(new { tab = "lost" });
+            }
+
+            if (id <= 0)
+            {
+                TempData["ErrorMessage"] = "Invalid record ID.";
                 return RedirectToPage(new { tab });
+            }
+
+            if (string.IsNullOrWhiteSpace(newText))
+            {
+                TempData["ErrorMessage"] = "Text cannot be empty.";
+                return RedirectToPage(new { tab });
+            }
+
+            string cleanText = newText.Trim();
+            if (cleanText.Length > 500)
+            {
+                TempData["ErrorMessage"] = "Text cannot exceed 500 characters.";
+                return RedirectToPage(new { tab });
+            }
 
             int userId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
 
             string sql;
             if (tab == "found")
@@ -102,11 +136,16 @@ namespace Findit.Pages.Claims
                 sql = "UPDATE lost_report SET description = @txt WHERE lost_id = @id AND user_id = @uid AND report_status NOT IN ('resolved', 'cancelled')";
             }
 
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@txt", newText.Trim());
-            cmd.Parameters.AddWithValue("@id", id);
-            cmd.Parameters.AddWithValue("@uid", userId);
-            cmd.ExecuteNonQuery();
+            int rows = data.Execute(sql,
+                ClaimsData.P("@txt", cleanText),
+                ClaimsData.P("@id", id),
+                ClaimsData.P("@uid", userId));
+
+            if (data.LastError != "" || rows == 0)
+            {
+                TempData["ErrorMessage"] = "Changes could not be saved (record not found or cannot be edited).";
+                return RedirectToPage(new { tab });
+            }
 
             TempData["SuccessMessage"] = "Changes saved.";
             return RedirectToPage(new { tab });
@@ -116,25 +155,21 @@ namespace Findit.Pages.Claims
         {
             if (Tab == "found")
             {
-                StatusOptions = new() { "pending_review", "approved", "in_storage", "claimed", "returned", "rejected", "archived", "cancelled" };
+                StatusOptions = new List<string> { "pending_review", "approved", "in_storage", "claimed", "returned", "rejected", "archived", "cancelled" };
             }
             else if (Tab == "claims")
             {
-                StatusOptions = new() { "pending", "under_review", "escalated", "approved", "rejected", "cancelled" };
+                StatusOptions = new List<string> { "pending", "under_review", "escalated", "approved", "rejected", "cancelled" };
             }
             else
             {
-                StatusOptions = new() { "pending_review", "approved", "matched", "resolved", "rejected", "cancelled" };
+                StatusOptions = new List<string> { "pending_review", "approved", "matched", "resolved", "rejected", "cancelled" };
             }
         }
 
         private void LoadRows()
         {
             int userId = Access.GetUserId(HttpContext)!.Value;
-            string connStr = _config.GetConnectionString("DefaultConnection")!;
-
-            using var conn = new SqlConnection(connStr);
-            conn.Open();
 
             string sql;
             if (Tab == "found")
@@ -190,31 +225,33 @@ namespace Findit.Pages.Claims
                 sql += " ORDER BY lr.date_lost DESC";
             }
 
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("@uid", userId);
+            List<SqlParameter> parameters = new List<SqlParameter>();
+            parameters.Add(ClaimsData.P("@uid", userId));
             if (!string.IsNullOrWhiteSpace(Search))
-                cmd.Parameters.AddWithValue("@q", "%" + Search.Trim() + "%");
+                parameters.Add(ClaimsData.P("@q", "%" + Search.Trim() + "%"));
             if (!string.IsNullOrWhiteSpace(StatusFilter))
-                cmd.Parameters.AddWithValue("@st", StatusFilter);
+                parameters.Add(ClaimsData.P("@st", StatusFilter));
 
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
+            DataTable dt = data.Read(sql, parameters.ToArray());
+
+            for (int i = 0; i < dt.Rows.Count; i++)
             {
-                string st = reader["status"].ToString() ?? "";
+                DataRow row = dt.Rows[i];
+                string st = row["status"].ToString() ?? "";
                 bool canModify = st != "resolved" && st != "returned" && st != "cancelled" && st != "archived" && st != "approved" && st != "rejected";
                 if (Tab != "claims" && (st == "approved" || st == "matched" || st == "in_storage"))
                     canModify = true;
 
                 Rows.Add(new ReportRow
                 {
-                    Id = Convert.ToInt32(reader["id"]),
-                    ItemName = reader["item_name"].ToString() ?? "",
-                    Category = reader["category_name"].ToString() ?? "",
-                    Location = reader["location_name"].ToString() ?? "",
-                    DateText = Convert.ToDateTime(reader["item_date"]).ToString("dd MMM yyyy"),
+                    Id = Convert.ToInt32(row["id"]),
+                    ItemName = row["item_name"].ToString() ?? "",
+                    Category = row["category_name"].ToString() ?? "",
+                    Location = row["location_name"].ToString() ?? "",
+                    DateText = Convert.ToDateTime(row["item_date"]).ToString("dd MMM yyyy"),
                     Status = st,
-                    Details = reader["details"].ToString() ?? "",
-                    FoundRefId = Convert.ToInt32(reader["found_ref"]),
+                    Details = row["details"].ToString() ?? "",
+                    FoundRefId = Convert.ToInt32(row["found_ref"]),
                     CanModify = canModify
                 });
             }
