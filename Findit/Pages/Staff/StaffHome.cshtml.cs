@@ -107,7 +107,7 @@ public class StaffHomeModel : PageModel
                 (SELECT COUNT(*)
                  FROM dbo.found_report fr
                  OUTER APPLY (
-                     SELECT MIN(sr.stored_on) AS stored_on
+                     SELECT MIN(s.stored_on) AS stored_on
                      FROM dbo.storage_record s
                      WHERE s.found_id = fr.found_id
                  ) sr
