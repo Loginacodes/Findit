@@ -2,17 +2,15 @@
 @model Findit.Pages.Admin.UsersModel
 @{
     ViewData["Title"] = "Users";
+    ViewData["Role"] = "Admin";
+    ViewData["Active"] = "Admin";
 }
 
 <div class="dash-container">
     <div class="page-header">
         <div>
             <h2>Users Management</h2>
-            <small style="color: var(--text-muted);">Manage user roles and account statuses</small>
-        </div>
-        <div class="d-flex gap-2">
-            <button type="button" class="theme-toggle" onclick="document.body.classList.toggle('light-mode')">☀ Theme</button>
-            <a asp-page="/Account/SignIn" asp-route-logout="true" class="btn btn-outline-light btn-sm">Logout</a>
+            <small class="text-muted">Manage user roles and account statuses</small>
         </div>
     </div>
 

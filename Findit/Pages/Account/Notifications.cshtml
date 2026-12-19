@@ -11,9 +11,8 @@
             <small style="color: var(--text-muted);">System alerts, matches, and claim updates</small>
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <button type="button" class="theme-toggle" onclick="document.body.classList.toggle('light-mode')">☀ Theme</button>
             <form method="get" style="display:inline-block;">
-                <select name="SelectedType" onchange="this.form.submit()" class="filter-bar mb-0">
+                <select name="SelectedType" onchange="this.form.submit()" class="form-select form-select-sm">
                     <option value="">All types</option>
                     <option value="potential_match" selected="@(Model.SelectedType == "potential_match")">Potential match</option>
                     <option value="report_review" selected="@(Model.SelectedType == "report_review")">Report review</option>
@@ -21,10 +20,6 @@
                     <option value="collection" selected="@(Model.SelectedType == "collection")">Collection</option>
                 </select>
             </form>
-            <form method="post" asp-page-handler="Clear" style="display:inline-block;">
-                <button type="submit" class="btn btn-outline-danger btn-sm">Clear All</button>
-            </form>
-            <a asp-page="/Account/SignIn" asp-route-logout="true" class="btn btn-outline-light btn-sm">Logout</a>
         </div>
     </div>
 

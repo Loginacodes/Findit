@@ -8,11 +8,13 @@ namespace Findit.Data;
 public class DB
 {
     private readonly string _connStr;
+    public SqlConnection con { get; }
 
     public DB(IConfiguration config)
     {
         _connStr = config.GetConnectionString("DefaultConnection")
                    ?? throw new InvalidOperationException("Connection string not found.");
+        con = new SqlConnection(_connStr);
     }
 
     public Microsoft.Data.SqlClient.SqlConnection GetConnection() => new Microsoft.Data.SqlClient.SqlConnection(_connStr);

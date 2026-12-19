@@ -55,11 +55,13 @@ public class SignInModel : PageModel
         HttpContext.Session.SetInt32("UserId", Convert.ToInt32(row["user_id"]));
         HttpContext.Session.SetString("UserName", row["name"].ToString()!);
         HttpContext.Session.SetString("UserRole", role);
+        HttpContext.Session.SetString("RoleName", role);
 
         return role switch
         {
-            "Administrator" => RedirectToPage("/Admin/Users"),
-            _ => RedirectToPage("/Account/Notifications")
+            "Administrator" => RedirectToPage("/Admin/AdminHome"),
+            "Staff Member" => RedirectToPage("/Staff/StaffHome"),
+            _ => RedirectToPage("/User/Home")
         };
     }
 }

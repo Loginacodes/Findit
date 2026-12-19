@@ -32,15 +32,4 @@ public class NotificationsModel : PageModel
 
         return Page();
     }
-    // Clear all notifications for the user
-    public IActionResult OnPostClear()
-    {
-        int? userId = HttpContext.Session.GetInt32("UserId");
-        if (userId == null) return RedirectToPage("/Account/SignIn");
-
-        _db.ExecuteNonQuery("DELETE FROM notification WHERE user_id = @uid",
-            new SqlParameter("@uid", userId.Value));
-
-        return RedirectToPage();
-    }
 }

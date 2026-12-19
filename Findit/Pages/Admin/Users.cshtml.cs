@@ -23,7 +23,8 @@ public class UsersModel : PageModel
 
     public IActionResult OnGet()
     {
-        if (HttpContext.Session.GetString("UserRole") != "Administrator")
+        string? role = HttpContext.Session.GetString("RoleName") ?? HttpContext.Session.GetString("UserRole");
+        if (role != "Administrator")
             return RedirectToPage("/Account/SignIn");
 
         RolesList = _db.ExecuteQuery("SELECT role_id, role_name FROM role ORDER BY role_id");
@@ -47,7 +48,8 @@ public class UsersModel : PageModel
 
     public IActionResult OnPostChangeStatus(int userId, string? newStatus)
     {
-        if (HttpContext.Session.GetString("UserRole") != "Administrator")
+        string? role = HttpContext.Session.GetString("RoleName") ?? HttpContext.Session.GetString("UserRole");
+        if (role != "Administrator")
             return RedirectToPage("/Account/SignIn");
 
         // ---------- Validation ----------
@@ -80,7 +82,8 @@ public class UsersModel : PageModel
 
     public IActionResult OnPostUpdateUser(int userId, string? name, string? phone, int roleId)
     {
-        if (HttpContext.Session.GetString("UserRole") != "Administrator")
+        string? role = HttpContext.Session.GetString("RoleName") ?? HttpContext.Session.GetString("UserRole");
+        if (role != "Administrator")
             return RedirectToPage("/Account/SignIn");
 
         string cleanName = name?.Trim() ?? "";
